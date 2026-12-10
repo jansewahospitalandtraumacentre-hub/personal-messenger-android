@@ -1,0 +1,3152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Messenger • Created by Fareed Barkati</title>
+  <style>
+    :root {
+      --primary: #008069;
+      --primary-dark: #006654;
+      --primary-light: #e7f8f3;
+      --bg-body: #d1d7db;
+      --bg-app: #efeae2;
+      --bg-panel: #ffffff;
+      --bg-sidebar: #ffffff;
+      --bg-header: #008069;
+      --bg-subbar: #f0f2f5;
+      --bg-input: #ffffff;
+      --bg-hover: #f5f6f6;
+      --text-main: #111b21;
+      --text-muted: #667781;
+      --border: #e9edef;
+      --bubble-out: #d9fdd3;
+      --bubble-in: #ffffff;
+      --tick-read: #53bdeb;
+      --danger: #ea4335;
+      --success: #25d366;
+      --warning: #f59e0b;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      --pattern-dot: #cbd5e1;
+    }
+
+    body.dark-mode {
+      --primary: #00a884;
+      --primary-dark: #008069;
+      --primary-light: #182c29;
+      --bg-body: #0b141a;
+      --bg-app: #0b141a;
+      --bg-panel: #111b21;
+      --bg-sidebar: #111b21;
+      --bg-header: #202c33;
+      --bg-subbar: #202c33;
+      --bg-input: #2a3942;
+      --bg-hover: #202c33;
+      --text-main: #e9edef;
+      --text-muted: #8696a0;
+      --border: #222e35;
+      --bubble-out: #005c4b;
+      --bubble-in: #202c33;
+      --tick-read: #53bdeb;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      --pattern-dot: #1f2c33;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-body);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(134, 150, 160, 0.35); border-radius: 6px; }
+
+    /* Header */
+    .app-header {
+      background: var(--bg-header);
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      z-index: 30;
+      gap: 10px;
+    }
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .brand-title p {
+      font-size: 0.72rem;
+      opacity: 0.88;
+      margin-top: 1px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sync-status-pill {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #25d366;
+      display: inline-block;
+    }
+    .sync-dot.connecting { background: #f59e0b; }
+    .sync-dot.offline { background: #ea4335; }
+
+    .badge-user {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 10px 4px 6px;
+      border-radius: 22px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .badge-user:hover { background: rgba(255, 255, 255, 0.24); }
+    .header-mini-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .header-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-light { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .btn-light:hover { background: rgba(255, 255, 255, 0.28); }
+    .btn-outline {
+      background: var(--bg-panel);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; }
+
+    /* Toast Notification */
+    .toast-box {
+      position: fixed;
+      bottom: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #202c33;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 24px;
+      font-size: 0.84rem;
+      z-index: 2000;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    /* Login Screen */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(180deg, var(--primary) 0%, var(--primary) 26%, var(--bg-body) 26%, var(--bg-body) 100%);
+      overflow-y: auto;
+    }
+    .login-card {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 18px;
+      padding: 30px 26px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
+      border: 1px solid var(--border);
+    }
+    .login-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      margin: 0 auto 14px;
+    }
+    .login-card h2 { text-align: center; font-size: 1.35rem; }
+    .login-card .subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin: 6px 0 22px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      border-radius: 12px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: 0.2s;
+    }
+    .form-control:focus { border-color: var(--primary); }
+    .error-msg {
+      background: #fdecea;
+      color: #b71c1c;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    /* Main Workspace */
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--bg-panel);
+      box-shadow: var(--shadow);
+    }
+
+    /* Top Sub-Navigation & Breadcrumb Bar */
+    .sub-nav-bar {
+      background: var(--bg-subbar);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+    }
+    .sub-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .nav-pill-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+      flex-shrink: 0;
+    }
+    .nav-pill-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .nav-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crumb-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+    .crumb-link:hover {
+      text-decoration: underline;
+    }
+    .sub-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Home Menu Hub View */
+    .home-hub-view {
+      flex: 1;
+      overflow-y: auto;
+      padding: 26px 20px;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .hub-welcome-banner {
+      width: 100%;
+      max-width: 780px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .hub-user-intro {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .hub-grid {
+      width: 100%;
+      max-width: 780px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 16px;
+    }
+    .hub-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 20px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      position: relative;
+      text-align: left;
+    }
+    .hub-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .hub-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hub-icon-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hub-card h3 {
+      font-size: 1.08rem;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .hub-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .hub-card-footer {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Full-Screen Focused Views */
+    .focused-section {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-panel);
+    }
+
+    .search-box {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-sidebar);
+      display: flex;
+      gap: 10px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--bg-subbar);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .filter-select {
+      padding: 8px 12px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--bg-subbar);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+    .user-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .user-item {
+      display: flex;
+      align-items: center;
+      padding: 13px 18px;
+      gap: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: 0.15s;
+    }
+    .user-item:hover { background: var(--bg-hover); }
+    .user-item.active { background: var(--primary-light); }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--bg-sidebar);
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+    .dot-online { background: #25d366; }
+    .dot-offline { background: #9aa5b1; }
+
+    .user-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .user-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .user-name {
+      font-weight: 600;
+      font-size: 0.94rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .msg-time-mini {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .user-meta-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3px;
+      gap: 6px;
+    }
+    .user-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .typing-text {
+      color: var(--primary);
+      font-weight: 600;
+      font-style: italic;
+    }
+    .unread-badge {
+      background: var(--success);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .pill-active { background: rgba(37, 211, 102, 0.16); color: #16a34a; }
+    .pill-inactive { background: rgba(148, 163, 184, 0.2); color: var(--text-muted); }
+
+    /* Call Logs List */
+    .call-log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .call-log-info {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .call-dir-badge {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .call-missed { color: var(--danger); font-weight: 600; }
+
+    /* Chat Area */
+    .chat-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      position: relative;
+      min-width: 0;
+      width: 100%;
+    }
+    .chat-header {
+      background: var(--bg-subbar);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .call-buttons { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-panel);
+      color: var(--primary);
+      font-size: 1.05rem;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.15s;
+    }
+    .icon-btn:hover { background: var(--primary); color: #fff; }
+
+    .messages-box {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background-image: radial-gradient(var(--pattern-dot) 0.75px, transparent 0.75px);
+      background-size: 18px 18px;
+    }
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 76%;
+    }
+    .msg-row.out { align-self: flex-end; }
+    .msg-row.in { align-self: flex-start; }
+
+    .msg-bubble {
+      padding: 8px 12px;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      position: relative;
+      word-wrap: break-word;
+      font-size: 0.93rem;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+    .msg-row.out .msg-bubble {
+      background: var(--bubble-out);
+      border-top-right-radius: 4px;
+    }
+    .msg-row.in .msg-bubble {
+      background: var(--bubble-in);
+      border-top-left-radius: 4px;
+    }
+    .msg-deleted {
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .msg-image {
+      max-width: 240px;
+      max-height: 260px;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 5px;
+      cursor: zoom-in;
+      object-fit: cover;
+    }
+    .msg-file-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.06);
+      padding: 9px 12px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+    }
+    body.dark-mode .msg-file-card { background: rgba(255, 255, 255, 0.08); }
+    .msg-file-icon { font-size: 1.5rem; }
+    .msg-file-details { flex: 1; min-width: 0; }
+    .msg-file-name {
+      font-weight: 600;
+      font-size: 0.84rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .msg-file-size { font-size: 0.72rem; color: var(--text-muted); }
+
+    .msg-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+    .tick-icon {
+      font-weight: 700;
+      letter-spacing: -1px;
+      font-size: 0.75rem;
+    }
+    .tick-read { color: var(--tick-read); }
+    .msg-actions {
+      display: inline-flex;
+      gap: 4px;
+      margin-left: 4px;
+    }
+    .msg-act-btn {
+      border: none;
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-size: 0.66rem;
+      cursor: pointer;
+    }
+    .msg-act-btn:hover { background: var(--primary); color: #fff; }
+    .msg-act-btn.del:hover { background: var(--danger); color: #fff; }
+
+    /* Edit Banner */
+    .edit-banner {
+      background: var(--primary-light);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--primary);
+    }
+
+    /* Emoji Picker Popover */
+    .emoji-popover {
+      position: absolute;
+      bottom: 66px;
+      left: 14px;
+      width: 295px;
+      max-width: calc(100% - 28px);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+      padding: 10px;
+      z-index: 40;
+    }
+    .emoji-cats {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .emoji-cat-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px 7px;
+      border-radius: 8px;
+    }
+    .emoji-cat-btn.active { background: var(--primary-light); }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .emoji-item {
+      border: none;
+      background: transparent;
+      font-size: 1.25rem;
+      padding: 5px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .emoji-item:hover { background: var(--bg-hover); }
+
+    /* Input Bar */
+    .chat-input-bar {
+      background: var(--bg-subbar);
+      padding: 9px 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      position: relative;
+    }
+    .tool-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .tool-btn:hover { background: rgba(128, 128, 128, 0.15); color: var(--primary); }
+    .chat-input-bar input[type="text"] {
+      flex: 1;
+      padding: 10px 15px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      outline: none;
+      font-size: 0.93rem;
+      background: var(--bg-input);
+      color: var(--text-main);
+      min-width: 0;
+    }
+    .send-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .send-btn:hover { background: var(--primary-dark); }
+
+    /* Master Panel */
+    .master-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: var(--bg-app);
+      width: 100%;
+    }
+    .master-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 20px;
+    }
+
+    /* Profile & Settings Full-Screen View */
+    .profile-view-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 18px;
+      background: var(--bg-app);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .profile-view-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow);
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card h3 {
+      font-size: 1.04rem;
+      margin-bottom: 14px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .master-toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 9px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: var(--bg-subbar);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .pass-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 0.84rem;
+    }
+    .eye-btn {
+      border: none;
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    /* Modals (Lightbox) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .profile-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 14px 0 18px;
+      gap: 10px;
+    }
+    .profile-big-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 2.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 3px solid var(--primary);
+    }
+    .profile-big-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 86vh;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Fullscreen Call Overlay */
+    .call-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0b141a;
+      color: #fff;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 18px;
+    }
+    .call-top { text-align: center; z-index: 2; }
+    .call-top h2 { font-size: 1.45rem; margin-bottom: 5px; }
+    .call-top p { color: #94a3b8; font-size: 0.9rem; }
+    .video-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 16px 0;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #111b21;
+    }
+    #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+    #localVideo {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      width: 135px;
+      height: 185px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 2px solid var(--primary);
+      background: #000;
+      z-index: 5;
+    }
+    .audio-avatar {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      font-weight: 700;
+      overflow: hidden;
+      box-shadow: 0 0 0 18px rgba(0, 128, 105, 0.2);
+    }
+    .audio-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .call-controls {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      z-index: 2;
+    }
+    .call-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .call-btn.end { background: var(--danger); width: 64px; height: 64px; }
+    .call-btn.accept { background: var(--success); width: 64px; height: 64px; }
+
+    /* Footer */
+    .app-footer {
+      background: var(--bg-subbar);
+      color: var(--text-muted);
+      text-align: center;
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .master-grid { grid-template-columns: 1fr; }
+      .hub-welcome-banner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Header -->
+  <header class="app-header">
+    <div class="brand-title">
+      <h1>Personal Messenger</h1>
+      <p>Created by Fareed Barkati</p>
+    </div>
+    <div class="header-actions">
+      <div class="sync-status-pill" id="cloudStatusPill" title="Cloud Sync Status">
+        <span class="sync-dot" id="cloudSyncDot"></span>
+        <span id="cloudSyncText">Ready</span>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn btn-light btn-sm" title="Switch Theme">🌙</button>
+      <div id="headerControls" class="header-actions hidden">
+        <div id="openProfileBtn" class="badge-user" title="Open Profile & Settings">
+          <div id="headerAvatarBox" class="header-mini-avatar">U</div>
+          <span id="currentUserBadge">User</span>
+        </div>
+        <button type="button" id="logoutBtn" class="btn btn-light btn-sm">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Login View (First Screen) -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-logo">💬</div>
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Sign in to Personal Messenger</p>
+      <div id="loginError" class="error-msg hidden"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginId">User ID</label>
+          <input type="text" id="loginId" class="form-control" placeholder="Enter your User ID" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" class="form-control" placeholder="Enter your Password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; padding:12px;">Login</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Dashboard (Single-View Option-Driven Navigation) -->
+  <main id="dashboardView" class="main-container hidden">
+    <!-- Persistent Top Navigation Bar with Back, Breadcrumb & Menu Keys -->
+    <nav id="navBar" class="sub-nav-bar hidden">
+      <div class="sub-nav-left">
+        <button type="button" id="globalBackBtn" class="nav-pill-btn" title="Go Back (Esc)">← Back</button>
+        <div id="navBreadcrumb" class="nav-breadcrumb"></div>
+      </div>
+      <div class="sub-nav-right">
+        <button type="button" id="globalHomeBtn" class="nav-pill-btn" title="Main Menu Hub">🏠 Menu</button>
+      </div>
+    </nav>
+
+    <!-- 1. Home Menu Hub (menuView) -->
+    <section id="menuView" class="home-hub-view">
+      <div class="hub-welcome-banner">
+        <div class="hub-user-intro">
+          <div id="hubUserAvatar" class="avatar" style="width:54px; height:54px; font-size:1.25rem;">U</div>
+          <div style="min-width:0;">
+            <h2 id="hubWelcomeTitle" style="font-size:1.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Welcome</h2>
+            <p id="hubWelcomeSub" style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">Choose an option below to open its workspace</p>
+          </div>
+        </div>
+        <span class="status-pill pill-active">● Online &amp; Synced</span>
+      </div>
+
+      <div class="hub-grid">
+        <button type="button" class="hub-card" data-open-view="chatsList">
+          <div class="hub-card-top">
+            <div class="hub-icon-box">💬</div>
+            <span id="hubTotalUnreadBadge" class="unread-badge hidden">0</span>
+          </div>
+          <div>
+            <h3>Chats</h3>
+            <p>View contacts, unread messages, live typing status, and open private conversations.</p>
+          </div>
+          <div class="hub-card-footer">
+            <span>Open Chats</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button type="button" class="hub-card" data-open-view="calls">
+          <div class="hub-card-top">
+            <div class="hub-icon-box">📞</div>
+            <span id="hubCallsCountBadge" class="status-pill pill-inactive">0 logs</span>
+          </div>
+          <div>
+            <h3>Calls &amp; Logs</h3>
+            <p>Review incoming, outgoing &amp; missed audio/video call history and redial quickly.</p>
+          </div>
+          <div class="hub-card-footer">
+            <span>Open Call Logs</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button type="button" class="hub-card" data-open-view="profile">
+          <div class="hub-card-top">
+            <div class="hub-icon-box">⚙️</div>
+          </div>
+          <div>
+            <h3>Profile &amp; Settings</h3>
+            <p>Update your profile photo, switch Light/Dark appearance, and check account details.</p>
+          </div>
+          <div class="hub-card-footer">
+            <span>Open Settings</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button type="button" id="hubMasterCard" class="hub-card hidden" data-open-view="master">
+          <div class="hub-card-top">
+            <div class="hub-icon-box">🛡️</div>
+            <span class="status-pill pill-active">Admin</span>
+          </div>
+          <div>
+            <h3>Master Panel</h3>
+            <p>Create new user accounts, toggle active status, view/reset passwords, and manage users.</p>
+          </div>
+          <div class="hub-card-footer">
+            <span>Open Master Panel</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Focused Chats List View (chatsListView) -->
+    <section id="chatsListView" class="focused-section hidden">
+      <div class="search-box">
+        <input type="text" id="searchUserInput" placeholder="Search users by name or ID..." />
+        <select id="sidebarStatusFilter" class="filter-select" title="Filter by online/account status">
+          <option value="all">All Users</option>
+          <option value="online">Online</option>
+          <option value="active">Active</option>
+        </select>
+      </div>
+      <div id="userListContainer" class="user-list"></div>
+    </section>
+
+    <!-- 3. Focused Active Chat Conversation View (chatRoomView) -->
+    <section id="chatRoomView" class="chat-panel hidden">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <div class="avatar" id="chatAvatar">U</div>
+          <div style="min-width:0;">
+            <div id="chatUserName" style="font-weight:700; font-size:0.98rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">User Name</div>
+            <div id="chatUserStatus" style="font-size:0.76rem; color:var(--text-muted);">Offline</div>
+          </div>
+        </div>
+        <div class="call-buttons">
+          <button type="button" id="audioCallBtn" class="icon-btn" title="Audio Call">📞</button>
+          <button type="button" id="videoCallBtn" class="icon-btn" title="Video Call">📹</button>
+        </div>
+      </div>
+
+      <div id="messagesContainer" class="messages-box"></div>
+
+      <div id="editBanner" class="edit-banner hidden">
+        <span>✏️ Editing message: <strong id="editPreviewText"></strong></span>
+        <button type="button" id="cancelEditBtn" class="btn btn-sm btn-outline">Cancel</button>
+      </div>
+
+      <!-- Emoji Picker Popover -->
+      <div id="emojiPopover" class="emoji-popover hidden">
+        <div class="emoji-cats" id="emojiCats"></div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+
+      <form id="messageForm" class="chat-input-bar">
+        <button type="button" id="emojiToggleBtn" class="tool-btn" title="Emojis">😊</button>
+        <button type="button" id="attachImgBtn" class="tool-btn" title="Send Photo">🖼️</button>
+        <button type="button" id="attachFileBtn" class="tool-btn" title="Send Document/File">📎</button>
+        <input type="file" id="imageFileInput" accept="image/*" class="hidden" />
+        <input type="file" id="docFileInput" class="hidden" />
+        <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off" />
+        <button type="submit" class="send-btn" id="sendMsgBtn" title="Send">➤</button>
+      </form>
+    </section>
+
+    <!-- 4. Focused Calls & Logs View (callsView) -->
+    <section id="callsView" class="focused-section hidden">
+      <div style="padding:12px 18px; border-bottom:1px solid var(--border); background:var(--bg-sidebar); display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:0.95rem; color:var(--primary);">📞 Recent Audio &amp; Video Calls</strong>
+        <span id="callsHeaderSummary" style="font-size:0.78rem; color:var(--text-muted);"></span>
+      </div>
+      <div id="callLogsContainer" class="user-list"></div>
+    </section>
+
+    <!-- 5. Focused Profile & Settings View (profileView) -->
+    <section id="profileView" class="profile-view-panel hidden">
+      <div class="profile-view-card">
+        <h3 style="color:var(--primary); font-size:1.1rem; margin-bottom:6px;">👤 Profile &amp; Settings</h3>
+        <p style="font-size:0.82rem; color:var(--text-muted);">Manage your profile picture and app appearance</p>
+
+        <div class="profile-preview-wrap">
+          <div id="profileBigAvatar" class="profile-big-avatar">U</div>
+          <strong id="profileDisplayName" style="font-size:1.1rem;">User Name</strong>
+          <span id="profileDisplayId" style="font-size:0.82rem; color:var(--text-muted);">@userid</span>
+        </div>
+
+        <input type="file" id="profilePhotoInput" accept="image/*" class="hidden" />
+        <div style="display:flex; gap:10px; justify-content:center; margin-bottom:18px; flex-wrap:wrap;">
+          <button type="button" id="uploadPhotoTriggerBtn" class="btn btn-primary">📷 Upload Photo</button>
+          <button type="button" id="removePhotoBtn" class="btn btn-outline">Remove Photo</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Appearance Theme</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Switch between Light and Dark mode</div>
+          </div>
+          <button type="button" id="profileThemeSwitchBtn" class="btn btn-outline btn-sm">Switch Theme</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Account Role</div>
+            <div id="profileRoleText" style="font-size:0.78rem; color:var(--text-muted);">Standard User</div>
+          </div>
+          <span class="status-pill pill-active">Active</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Focused Master Admin Panel View (masterSection) -->
+    <section id="masterSection" class="master-panel hidden">
+      <div class="master-grid">
+        <div class="card">
+          <h3>➕ Add New User</h3>
+          <form id="addUserForm">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="newUserName" class="form-control" placeholder="e.g. Rahul Sharma" required />
+            </div>
+            <div class="form-group">
+              <label>User ID</label>
+              <input type="text" id="newUserId" class="form-control" placeholder="e.g. rahul101" required />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="text" id="newUserPass" class="form-control" placeholder="Create password" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create User</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>👥 Manage Users</span>
+            <span id="masterCountBadge" style="font-size:0.78rem; color:var(--text-muted); font-weight:500;"></span>
+          </h3>
+          <div class="master-toolbar">
+            <input type="text" id="masterSearchInput" class="form-control" style="max-width:250px; padding:7px 12px;" placeholder="Search name or ID..." />
+            <select id="masterStatusFilter" class="filter-select">
+              <option value="all">All Status</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>User ID</th>
+                  <th>Password</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="masterUsersTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Lightbox Modal -->
+  <div id="lightboxModal" class="modal-backdrop hidden">
+    <img id="lightboxImage" class="lightbox-img" src="" alt="Preview" />
+  </div>
+
+  <!-- Fullscreen Audio/Video Call Modal -->
+  <div id="callOverlay" class="call-overlay hidden">
+    <div class="call-top">
+      <h2 id="callPeerName">Calling...</h2>
+      <p id="callStatusText">Connecting...</p>
+    </div>
+
+    <div class="video-stage">
+      <div id="audioAvatarPlaceholder" class="audio-avatar">U</div>
+      <video id="remoteVideo" autoplay playsinline class="hidden"></video>
+      <video id="localVideo" autoplay muted playsinline class="hidden"></video>
+    </div>
+
+    <div id="outgoingControls" class="call-controls">
+      <button type="button" id="toggleMicBtn" class="call-btn" title="Mute / Unmute">🎤</button>
+      <button type="button" id="toggleCamBtn" class="call-btn" title="Camera On / Off">📷</button>
+      <button type="button" id="endCallBtn" class="call-btn end" title="End Call">📵</button>
+    </div>
+
+    <div id="incomingControls" class="call-controls hidden">
+      <button type="button" id="acceptCallBtn" class="call-btn accept" title="Accept Call">📞</button>
+      <button type="button" id="rejectCallBtn" class="call-btn end" title="Reject Call">📵</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    Personal Messenger • Created by Fareed Barkati
+  </footer>
+
+  <!-- Firebase Realtime Database -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, get, push, update, remove, onValue, onChildAdded, onDisconnect, off
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Master Credentials
+    const MASTER_ID = "mfareed698";
+    const MASTER_PASS = "44152201";
+    const MASTER_NAME = "Fareed Barkati (Master)";
+
+    // Cloud Realtime Database Configuration
+    const firebaseConfig = {
+      databaseURL: "https://personal-messenger-9497b-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const SESSION_KEY = "pm_cloud_session_v2";
+    const THEME_KEY = "pm_theme_mode";
+
+    // Safe Storage Helpers (Sandbox-proof)
+    function safeSessionGet(key) {
+      try { return sessionStorage.getItem(key); } catch (_) { return null; }
+    }
+    function safeSessionSet(key, val) {
+      try { sessionStorage.setItem(key, val); } catch (_) {}
+    }
+    function safeSessionRemove(key) {
+      try { sessionStorage.removeItem(key); } catch (_) {}
+    }
+    function safeLocalGet(key) {
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+    function safeLocalSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (_) {}
+    }
+
+    // Promise Timeout Wrapper so Firebase calls never hang the UI
+    function withTimeout(promise, ms = 4500) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("TIMEOUT")), ms))
+      ]);
+    }
+
+    // App State
+    let currentUser = null;
+    let selectedPeer = null;
+    let allUsers = {};
+    let presenceMap = {};
+    let allMessages = {};
+    let unreadCounts = {};
+    let lastMsgMeta = {};
+    let peerTypingMap = {};
+    let callLogsList = [];
+    let revealedPasswords = {};
+    let editingMessageId = null;
+
+    // In-Memory Navigation Stack (Sandbox-safe, zero SecurityError)
+    let activeScreen = "menu"; // "menu" | "chatsList" | "chatRoom" | "calls" | "profile" | "master"
+    let navHistoryStack = ["menu"];
+
+    // Listeners cleanup refs
+    let currentRoomRef = null;
+    let currentRoomCallback = null;
+    let typingTimeout = null;
+    let heartbeatInterval = null;
+
+    // WebRTC & Ringtone State
+    let localStream = null;
+    let peerConnection = null;
+    let currentCallId = null;
+    let currentCallType = "video";
+    let currentCallPeerId = null;
+    let currentCallPeerName = "";
+    let currentCallDirection = "outgoing";
+    let callConnectedAt = null;
+    let isMicMuted = false;
+    let isCamOff = false;
+    let remoteDescriptionSet = false;
+    let pendingIceCandidates = [];
+    let callSignalingRef = null;
+    let callSignalingCb = null;
+    let candidatesRef = null;
+    let candidatesCb = null;
+    let ringtoneInterval = null;
+    let audioCtx = null;
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun2.l.google.com:19302" }
+      ]
+    };
+
+    // Emoji Data
+    const EMOJI_CATEGORIES = {
+      "😊": ["😀","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😇","🙂","😉","😌","😋","😜","🤪","🤔","🤗","🤭","🤫","😴","😭","😢","😡","🤯","😱","🥺","🙏","👍","👎","👏","🙌","🤝","💪","❤️","💔","🔥","✨","🎉","💯"],
+      "🌿": ["🌹","🌸","🌺","🌻","🌼","🌷","🍀","🌿","🍃","🌙","⭐","☀️","🌈","⚡","❄️","🌊","☕","🍵","🍕","🍔","🍟","🎂","🍫","🍎","🥭"],
+      "💼": ["📱","💻","📷","🎥","📞","🎧","📎","📁","📄","📝","✅","❌","⚠️","🔒","🔑","🕒","📍","🚀","✈️","🚗","🏠","🕌","🎁","💰"]
+    };
+
+    // DOM Elements
+    const cloudSyncDot = document.getElementById("cloudSyncDot");
+    const cloudSyncText = document.getElementById("cloudSyncText");
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const loginView = document.getElementById("loginView");
+    const dashboardView = document.getElementById("dashboardView");
+    const headerControls = document.getElementById("headerControls");
+    const openProfileBtn = document.getElementById("openProfileBtn");
+    const headerAvatarBox = document.getElementById("headerAvatarBox");
+    const currentUserBadge = document.getElementById("currentUserBadge");
+    const loginForm = document.getElementById("loginForm");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const loginError = document.getElementById("loginError");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    // Single-View Navigation Elements
+    const navBar = document.getElementById("navBar");
+    const globalBackBtn = document.getElementById("globalBackBtn");
+    const globalHomeBtn = document.getElementById("globalHomeBtn");
+    const navBreadcrumb = document.getElementById("navBreadcrumb");
+
+    const menuView = document.getElementById("menuView");
+    const hubUserAvatar = document.getElementById("hubUserAvatar");
+    const hubWelcomeTitle = document.getElementById("hubWelcomeTitle");
+    const hubWelcomeSub = document.getElementById("hubWelcomeSub");
+    const hubTotalUnreadBadge = document.getElementById("hubTotalUnreadBadge");
+    const hubCallsCountBadge = document.getElementById("hubCallsCountBadge");
+    const hubMasterCard = document.getElementById("hubMasterCard");
+
+    const chatsListView = document.getElementById("chatsListView");
+    const chatRoomView = document.getElementById("chatRoomView");
+    const callsView = document.getElementById("callsView");
+    const callsHeaderSummary = document.getElementById("callsHeaderSummary");
+    const profileView = document.getElementById("profileView");
+    const profileThemeSwitchBtn = document.getElementById("profileThemeSwitchBtn");
+    const profileRoleText = document.getElementById("profileRoleText");
+
+    const searchUserInput = document.getElementById("searchUserInput");
+    const sidebarStatusFilter = document.getElementById("sidebarStatusFilter");
+    const userListContainer = document.getElementById("userListContainer");
+    const callLogsContainer = document.getElementById("callLogsContainer");
+
+    const masterSection = document.getElementById("masterSection");
+    const chatAvatar = document.getElementById("chatAvatar");
+    const chatUserName = document.getElementById("chatUserName");
+    const chatUserStatus = document.getElementById("chatUserStatus");
+    const messagesContainer = document.getElementById("messagesContainer");
+    const messageForm = document.getElementById("messageForm");
+    const messageInput = document.getElementById("messageInput");
+    const editBanner = document.getElementById("editBanner");
+    const editPreviewText = document.getElementById("editPreviewText");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+    const emojiToggleBtn = document.getElementById("emojiToggleBtn");
+    const emojiPopover = document.getElementById("emojiPopover");
+    const emojiCats = document.getElementById("emojiCats");
+    const emojiGrid = document.getElementById("emojiGrid");
+    const attachImgBtn = document.getElementById("attachImgBtn");
+    const attachFileBtn = document.getElementById("attachFileBtn");
+    const imageFileInput = document.getElementById("imageFileInput");
+    const docFileInput = document.getElementById("docFileInput");
+
+    const addUserForm = document.getElementById("addUserForm");
+    const masterUsersTable = document.getElementById("masterUsersTable");
+    const masterSearchInput = document.getElementById("masterSearchInput");
+    const masterStatusFilter = document.getElementById("masterStatusFilter");
+    const masterCountBadge = document.getElementById("masterCountBadge");
+
+    const profileBigAvatar = document.getElementById("profileBigAvatar");
+    const profileDisplayName = document.getElementById("profileDisplayName");
+    const profileDisplayId = document.getElementById("profileDisplayId");
+    const uploadPhotoTriggerBtn = document.getElementById("uploadPhotoTriggerBtn");
+    const removePhotoBtn = document.getElementById("removePhotoBtn");
+    const profilePhotoInput = document.getElementById("profilePhotoInput");
+
+    const lightboxModal = document.getElementById("lightboxModal");
+    const lightboxImage = document.getElementById("lightboxImage");
+
+    const audioCallBtn = document.getElementById("audioCallBtn");
+    const videoCallBtn = document.getElementById("videoCallBtn");
+    const callOverlay = document.getElementById("callOverlay");
+    const callPeerName = document.getElementById("callPeerName");
+    const callStatusText = document.getElementById("callStatusText");
+    const audioAvatarPlaceholder = document.getElementById("audioAvatarPlaceholder");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const localVideo = document.getElementById("localVideo");
+    const outgoingControls = document.getElementById("outgoingControls");
+    const incomingControls = document.getElementById("incomingControls");
+    const endCallBtn = document.getElementById("endCallBtn");
+    const acceptCallBtn = document.getElementById("acceptCallBtn");
+    const rejectCallBtn = document.getElementById("rejectCallBtn");
+    const toggleMicBtn = document.getElementById("toggleMicBtn");
+    const toggleCamBtn = document.getElementById("toggleCamBtn");
+
+    function setCloudStatus(state, label) {
+      cloudSyncDot.className = "sync-dot" + (state === "online" ? "" : ` ${state}`);
+      cloudSyncText.textContent = label;
+    }
+
+    // Monitor Firebase Realtime Connection State
+    onValue(ref(db, ".info/connected"), (snap) => {
+      if (snap.val() === true) {
+        setCloudStatus("online", "Cloud Sync");
+      } else {
+        setCloudStatus("connecting", "Connecting...");
+      }
+    });
+
+    // Theme Setup
+    function applyTheme(mode) {
+      if (mode === "dark") {
+        document.body.classList.add("dark-mode");
+        themeToggleBtn.textContent = "☀️";
+        if (profileThemeSwitchBtn) profileThemeSwitchBtn.textContent = "☀️ Switch to Light";
+      } else {
+        document.body.classList.remove("dark-mode");
+        themeToggleBtn.textContent = "🌙";
+        if (profileThemeSwitchBtn) profileThemeSwitchBtn.textContent = "🌙 Switch to Dark";
+      }
+      safeLocalSet(THEME_KEY, mode);
+    }
+    applyTheme(safeLocalGet(THEME_KEY) || "light");
+    themeToggleBtn.addEventListener("click", () => {
+      const isDark = document.body.classList.contains("dark-mode");
+      applyTheme(isDark ? "light" : "dark");
+    });
+    profileThemeSwitchBtn.addEventListener("click", () => {
+      const isDark = document.body.classList.contains("dark-mode");
+      applyTheme(isDark ? "light" : "dark");
+    });
+
+    // Clickable Breadcrumb Builder
+    function renderBreadcrumb(items) {
+      navBreadcrumb.innerHTML = "";
+      items.forEach((item, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement("span");
+          sep.textContent = "/";
+          navBreadcrumb.appendChild(sep);
+        }
+        if (item.target) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "crumb-link";
+          btn.textContent = item.label;
+          btn.addEventListener("click", () => navigateToScreen(item.target));
+          navBreadcrumb.appendChild(btn);
+        } else {
+          const span = document.createElement("span");
+          span.textContent = item.label;
+          navBreadcrumb.appendChild(span);
+        }
+      });
+    }
+
+    // Focused Single-Screen Navigation Controller (In-Memory Stack + Safe History)
+    function navigateToScreen(screen, options = {}) {
+      if (!currentUser) return;
+      const { pushStack = true } = options;
+
+      // Clear typing flag when leaving an active chat room
+      if (activeScreen === "chatRoom" && screen !== "chatRoom" && selectedPeer) {
+        const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+        set(ref(db, `pm_typing/${roomId}/${currentUser.id}`), false).catch(() => {});
+      }
+
+      if (screen !== "chatRoom") {
+        cancelEditMode();
+        emojiPopover.classList.add("hidden");
+      }
+
+      activeScreen = screen;
+
+      if (pushStack) {
+        if (screen === "menu") {
+          navHistoryStack = ["menu"];
+        } else if (navHistoryStack[navHistoryStack.length - 1] !== screen) {
+          navHistoryStack.push(screen);
+        }
+        try {
+          if (window.location.protocol !== "about:" && window.location.protocol !== "data:") {
+            window.history.pushState({ pmScreen: screen }, "");
+          }
+        } catch (_) {}
+      }
+
+      // Hide all views so ONLY ONE interface is visible at a time
+      menuView.classList.add("hidden");
+      chatsListView.classList.add("hidden");
+      chatRoomView.classList.add("hidden");
+      callsView.classList.add("hidden");
+      profileView.classList.add("hidden");
+      masterSection.classList.add("hidden");
+
+      if (screen === "menu") {
+        navBar.classList.add("hidden");
+        menuView.classList.remove("hidden");
+        selectedPeer = null;
+      } else {
+        navBar.classList.remove("hidden");
+        if (screen === "chatsList") {
+          chatsListView.classList.remove("hidden");
+          renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Chats" }]);
+          selectedPeer = null;
+          renderUserList();
+        } else if (screen === "chatRoom") {
+          chatRoomView.classList.remove("hidden");
+          renderBreadcrumb([
+            { label: "Menu", target: "menu" },
+            { label: "Chats", target: "chatsList" },
+            { label: selectedPeer ? selectedPeer.name : "Conversation" }
+          ]);
+        } else if (screen === "calls") {
+          callsView.classList.remove("hidden");
+          renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Calls & Logs" }]);
+          renderCallLogs();
+        } else if (screen === "profile") {
+          profileView.classList.remove("hidden");
+          renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Profile & Settings" }]);
+          updateHeaderProfileUI();
+        } else if (screen === "master") {
+          if (currentUser.id !== MASTER_ID) {
+            navigateToScreen("menu", { pushStack: true });
+            return;
+          }
+          masterSection.classList.remove("hidden");
+          renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Master Panel" }]);
+          renderMasterTable();
+        }
+      }
+    }
+
+    function goBackStep() {
+      if (!currentUser) return;
+      if (navHistoryStack.length > 1) {
+        navHistoryStack.pop();
+        const prevScreen = navHistoryStack[navHistoryStack.length - 1] || "menu";
+        navigateToScreen(prevScreen, { pushStack: false });
+      } else if (activeScreen !== "menu") {
+        navigateToScreen("menu", { pushStack: true });
+      }
+    }
+
+    globalBackBtn.addEventListener("click", goBackStep);
+    globalHomeBtn.addEventListener("click", () => navigateToScreen("menu"));
+
+    // Hub Option Cards Click
+    document.querySelectorAll("[data-open-view]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const target = card.dataset.openView;
+        if (target) navigateToScreen(target);
+      });
+    });
+
+    // Safe Browser Back Button Support
+    window.addEventListener("popstate", () => {
+      if (!currentUser) return;
+      if (activeScreen !== "menu") {
+        goBackStep();
+      }
+    });
+
+    // Keyboard Escape Key Back Support
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !currentUser) return;
+      if (!lightboxModal.classList.contains("hidden")) {
+        lightboxModal.classList.add("hidden");
+        return;
+      }
+      if (!emojiPopover.classList.contains("hidden")) {
+        emojiPopover.classList.add("hidden");
+        return;
+      }
+      if (!callOverlay.classList.contains("hidden")) {
+        return;
+      }
+      if (activeScreen !== "menu") {
+        goBackStep();
+      }
+    });
+
+    // Toast Helper
+    function showToast(text) {
+      const old = document.querySelector(".toast-box");
+      if (old) old.remove();
+      const div = document.createElement("div");
+      div.className = "toast-box";
+      div.textContent = text;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 3000);
+    }
+
+    function showError(msg) {
+      loginError.textContent = msg;
+      loginError.classList.remove("hidden");
+    }
+
+    function getChatRoomId(id1, id2) {
+      return [id1, id2].sort().join("__");
+    }
+
+    function isUserOnline(uid) {
+      if (presenceMap[uid] && typeof presenceMap[uid].online === "boolean") {
+        return presenceMap[uid].online;
+      }
+      return Boolean(allUsers[uid]?.online);
+    }
+
+    function getUserLastSeen(uid) {
+      return presenceMap[uid]?.lastSeen || allUsers[uid]?.lastSeen || null;
+    }
+
+    function renderAvatarContent(user, includeDot = false) {
+      const initial = (user?.name || "U").charAt(0).toUpperCase();
+      const imgTag = user?.photo ? `<img src="${user.photo}" alt="${escapeHtml(user.name)}" />` : escapeHtml(initial);
+      const online = user?.id ? isUserOnline(user.id) : false;
+      const dotTag = includeDot
+        ? `<span class="status-dot ${online ? "dot-online" : "dot-offline"}"></span>`
+        : "";
+      return `${imgTag}${dotTag}`;
+    }
+
+    function formatLastSeen(ts, isOnline) {
+      if (isOnline) return "Online";
+      if (!ts) return "Offline";
+      const d = new Date(ts);
+      const now = new Date();
+      const isToday = d.toDateString() === now.toDateString();
+      const timeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      if (isToday) return `Last seen today at ${timeStr}`;
+      return `Last seen ${d.toLocaleDateString()} at ${timeStr}`;
+    }
+
+    function formatDuration(sec) {
+      if (!sec || sec < 1) return "";
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}m ${s}s`;
+    }
+
+    // Synthesized Ringtone (Web Audio API)
+    function startRingtone(type = "incoming") {
+      stopRingtone();
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        const playPattern = () => {
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === "incoming") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.18);
+            osc.frequency.setValueAtTime(783.99, now + 0.36);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+            osc.start(now);
+            osc.stop(now + 0.72);
+          } else {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          }
+        };
+
+        playPattern();
+        ringtoneInterval = setInterval(playPattern, 2000);
+      } catch (_) {}
+    }
+
+    function stopRingtone() {
+      if (ringtoneInterval) {
+        clearInterval(ringtoneInterval);
+        ringtoneInterval = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch (_) {}
+        audioCtx = null;
+      }
+    }
+
+    // Image Compression Helper (Canvas)
+    function compressImageFile(file, maxWidth = 720, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Ensure Master Account (Non-blocking with timeout)
+    async function ensureMasterAccount() {
+      const masterRecord = {
+        id: MASTER_ID,
+        name: MASTER_NAME,
+        password: MASTER_PASS,
+        active: true,
+        role: "master"
+      };
+      try {
+        const snap = await withTimeout(get(ref(db, `pm_users/${MASTER_ID}`)), 3500);
+        if (!snap.exists()) {
+          await withTimeout(set(ref(db, `pm_users/${MASTER_ID}`), masterRecord), 3500);
+        } else {
+          return { ...masterRecord, ...snap.val(), id: MASTER_ID, active: true };
+        }
+      } catch (_) {}
+      return masterRecord;
+    }
+
+    // Setup Firebase Presence (`pm_presence` + `pm_users`) & Stale Call Cleanup
+    function setupPresence(userId) {
+      const presenceRef = ref(db, `pm_presence/${userId}`);
+      const userStatusRef = ref(db, `pm_users/${userId}`);
+      const myCallRef = ref(db, `pm_calls/${userId}`);
+
+      const now = Date.now();
+      set(presenceRef, { online: true, lastSeen: now }).catch(() => {});
+      update(userStatusRef, { online: true, lastSeen: now }).catch(() => {});
+
+      try {
+        onDisconnect(presenceRef).set({ online: false, lastSeen: Date.now() });
+        onDisconnect(userStatusRef).update({ online: false, lastSeen: Date.now() });
+        onDisconnect(myCallRef).remove();
+      } catch (_) {}
+
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      heartbeatInterval = setInterval(() => {
+        if (currentUser) {
+          const ts = Date.now();
+          set(ref(db, `pm_presence/${currentUser.id}`), { online: true, lastSeen: ts }).catch(() => {});
+          update(ref(db, `pm_users/${currentUser.id}`), { online: true, lastSeen: ts }).catch(() => {});
+        }
+      }, 25000);
+    }
+
+    // Instant & Resilient Login Handler
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+
+      const id = document.getElementById("loginId").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+
+      if (!id || !pass) {
+        showError("Please enter both User ID and Password.");
+        return;
+      }
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = "Signing in...";
+
+      try {
+        let userRecord = null;
+
+        // Instant Master Credential Check so Master never gets stuck
+        if (id === MASTER_ID && pass === MASTER_PASS) {
+          userRecord = {
+            id: MASTER_ID,
+            name: MASTER_NAME,
+            password: MASTER_PASS,
+            active: true,
+            role: "master"
+          };
+          // Sync master record in background without blocking UI
+          ensureMasterAccount().then((syncedMaster) => {
+            if (currentUser && currentUser.id === MASTER_ID) {
+              currentUser = { ...currentUser, ...syncedMaster };
+              updateHeaderProfileUI();
+            }
+          });
+        } else {
+          const snap = await withTimeout(get(ref(db, `pm_users/${id}`)), 5000);
+          if (snap.exists()) {
+            userRecord = snap.val();
+          }
+        }
+
+        if (!userRecord || userRecord.password !== pass) {
+          showError("Invalid User ID or Password.");
+          return;
+        }
+
+        if (!userRecord.active && userRecord.id !== MASTER_ID) {
+          showError("Your account is Inactive. Contact Master Administrator.");
+          return;
+        }
+
+        currentUser = userRecord;
+        safeSessionSet(SESSION_KEY, JSON.stringify({ id: currentUser.id }));
+        enterDashboard();
+      } catch (err) {
+        console.error("Login error:", err);
+        if (err && err.message === "TIMEOUT") {
+          showError("Connection slow. Please check internet and try again.");
+        } else {
+          showError("Unable to connect to Cloud Database. Check network or Firebase rules.");
+        }
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = "Login";
+      }
+    });
+
+    // Logout
+    logoutBtn.addEventListener("click", async () => {
+      if (currentUser) {
+        const ts = Date.now();
+        try {
+          await withTimeout(set(ref(db, `pm_presence/${currentUser.id}`), { online: false, lastSeen: ts }), 1500);
+          await withTimeout(update(ref(db, `pm_users/${currentUser.id}`), { online: false, lastSeen: ts }), 1500);
+          await withTimeout(remove(ref(db, `pm_calls/${currentUser.id}`)), 1500);
+        } catch (_) {}
+      }
+      safeSessionRemove(SESSION_KEY);
+      currentUser = null;
+      selectedPeer = null;
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+
+      // Reset UI cleanly back to Login Screen without hard reload issues
+      dashboardView.classList.add("hidden");
+      headerControls.classList.add("hidden");
+      loginView.classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+    });
+
+    // Enter Dashboard immediately into Menu Hub
+    function enterDashboard() {
+      loginView.classList.add("hidden");
+      dashboardView.classList.remove("hidden");
+      headerControls.classList.remove("hidden");
+      updateHeaderProfileUI();
+
+      if (currentUser.id === MASTER_ID) {
+        hubMasterCard.classList.remove("hidden");
+      } else {
+        hubMasterCard.classList.add("hidden");
+      }
+
+      navHistoryStack = ["menu"];
+      navigateToScreen("menu", { pushStack: false });
+
+      setupPresence(currentUser.id);
+      initEmojiPicker();
+      startRealtimeSync();
+    }
+
+    function updateHeaderProfileUI() {
+      if (!currentUser) return;
+      currentUserBadge.textContent = currentUser.name;
+      headerAvatarBox.innerHTML = renderAvatarContent(currentUser, false);
+      hubUserAvatar.innerHTML = renderAvatarContent(currentUser, true);
+      hubWelcomeTitle.textContent = `Hello, ${currentUser.name}`;
+      hubWelcomeSub.textContent = `@${currentUser.id} • Select an option to open its screen`;
+      profileBigAvatar.innerHTML = renderAvatarContent(currentUser, false);
+      profileDisplayName.textContent = currentUser.name;
+      profileDisplayId.textContent = `@${currentUser.id}`;
+      profileRoleText.textContent = currentUser.id === MASTER_ID ? "Master Administrator" : "Standard User";
+    }
+
+    // Header Profile Badge opens Profile & Settings View directly
+    openProfileBtn.addEventListener("click", () => {
+      navigateToScreen("profile");
+    });
+    uploadPhotoTriggerBtn.addEventListener("click", () => profilePhotoInput.click());
+
+    profilePhotoInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file || !currentUser) return;
+      try {
+        showToast("Updating profile photo...");
+        const compressedBase64 = await compressImageFile(file, 220, 0.78);
+        await update(ref(db, `pm_users/${currentUser.id}`), { photo: compressedBase64 });
+        currentUser.photo = compressedBase64;
+        updateHeaderProfileUI();
+        showToast("Profile photo updated!");
+      } catch (err) {
+        showToast("Failed to process photo.");
+      }
+      profilePhotoInput.value = "";
+    });
+
+    removePhotoBtn.addEventListener("click", async () => {
+      if (!currentUser) return;
+      await update(ref(db, `pm_users/${currentUser.id}`), { photo: null });
+      currentUser.photo = null;
+      updateHeaderProfileUI();
+      showToast("Profile photo removed.");
+    });
+
+    // Lightbox Close
+    lightboxModal.addEventListener("click", () => lightboxModal.classList.add("hidden"));
+
+    // Realtime Cloud Listeners
+    function startRealtimeSync() {
+      // 0. Presence Map (`pm_presence`)
+      onValue(ref(db, "pm_presence"), (snap) => {
+        presenceMap = snap.val() || {};
+        renderUserList();
+        if (selectedPeer) updateChatHeader();
+        if (currentUser && currentUser.id === MASTER_ID && activeScreen === "master") {
+          renderMasterTable();
+        }
+      });
+
+      // 1. All Users
+      onValue(ref(db, "pm_users"), (snap) => {
+        const data = snap.val() || {};
+        allUsers = data;
+
+        if (currentUser && currentUser.id !== MASTER_ID) {
+          const me = allUsers[currentUser.id];
+          if (me && !me.active) {
+            showToast("Your account was deactivated by Master.");
+            setTimeout(() => logoutBtn.click(), 1200);
+            return;
+          }
+          if (me) {
+            currentUser = me;
+            updateHeaderProfileUI();
+          }
+        } else if (currentUser && allUsers[currentUser.id]) {
+          currentUser = { ...currentUser, ...allUsers[currentUser.id] };
+          updateHeaderProfileUI();
+        }
+
+        // Attach per-peer typing & last message listeners
+        Object.keys(allUsers).forEach((uid) => {
+          if (uid === currentUser.id) return;
+          const roomId = getChatRoomId(currentUser.id, uid);
+          if (!peerTypingMap.hasOwnProperty(uid)) {
+            peerTypingMap[uid] = false;
+            onValue(ref(db, `pm_typing/${roomId}/${uid}`), (tSnap) => {
+              peerTypingMap[uid] = Boolean(tSnap.val());
+              renderUserList();
+              if (selectedPeer && selectedPeer.id === uid) updateChatHeader();
+            });
+          }
+          if (!lastMsgMeta.hasOwnProperty(uid)) {
+            lastMsgMeta[uid] = null;
+            onValue(ref(db, `pm_last_msg/${roomId}`), (lmSnap) => {
+              lastMsgMeta[uid] = lmSnap.val();
+              renderUserList();
+            });
+          }
+        });
+
+        renderUserList();
+        if (currentUser && currentUser.id === MASTER_ID) renderMasterTable();
+        if (selectedPeer && allUsers[selectedPeer.id]) {
+          selectedPeer = allUsers[selectedPeer.id];
+          updateChatHeader();
+        }
+      });
+
+      // 2. Unread Counts for currentUser
+      onValue(ref(db, `pm_unread/${currentUser.id}`), (snap) => {
+        unreadCounts = snap.val() || {};
+        const totalUnread = Object.values(unreadCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+        if (totalUnread > 0) {
+          hubTotalUnreadBadge.textContent = totalUnread;
+          hubTotalUnreadBadge.classList.remove("hidden");
+        } else {
+          hubTotalUnreadBadge.classList.add("hidden");
+        }
+        renderUserList();
+      });
+
+      // 3. Call Logs for currentUser
+      onValue(ref(db, `pm_call_logs/${currentUser.id}`), (snap) => {
+        const val = snap.val() || {};
+        callLogsList = Object.values(val).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        hubCallsCountBadge.textContent = `${callLogsList.length} log${callLogsList.length === 1 ? "" : "s"}`;
+        callsHeaderSummary.textContent = `${callLogsList.length} total`;
+        renderCallLogs();
+      });
+
+      // 4. Incoming Calls Listener
+      onValue(ref(db, `pm_calls/${currentUser.id}`), (snap) => {
+        const callData = snap.val();
+        if (!callData) {
+          if (!callOverlay.classList.contains("hidden") && currentCallId) {
+            cleanupCallUI();
+          }
+          return;
+        }
+        if (callData.status === "ringing" && !peerConnection) {
+          handleIncomingCall(callData);
+        } else if (callData.status === "ended" || callData.status === "rejected") {
+          cleanupCallUI();
+        }
+      });
+    }
+
+    // Master: Add New User
+    addUserForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newUserName").value.trim();
+      const id = document.getElementById("newUserId").value.trim();
+      const password = document.getElementById("newUserPass").value.trim();
+
+      if (!name || !id || !password) return;
+
+      if (id === MASTER_ID || allUsers[id]) {
+        showToast("This User ID already exists!");
+        return;
+      }
+
+      await set(ref(db, `pm_users/${id}`), {
+        id,
+        name,
+        password,
+        active: true,
+        online: false,
+        role: "user"
+      });
+      addUserForm.reset();
+      showToast(`User "${name}" created!`);
+    });
+
+    // Master Panel Filters
+    masterSearchInput.addEventListener("input", renderMasterTable);
+    masterStatusFilter.addEventListener("change", renderMasterTable);
+
+    function renderMasterTable() {
+      masterUsersTable.innerHTML = "";
+      const q = masterSearchInput.value.trim().toLowerCase();
+      const filterVal = masterStatusFilter.value;
+
+      const list = Object.values(allUsers).filter((u) => {
+        if (u.id === MASTER_ID) return false;
+        const matchesText = u.name.toLowerCase().includes(q) || u.id.toLowerCase().includes(q);
+        const matchesStatus =
+          filterVal === "all" ||
+          (filterVal === "active" && u.active) ||
+          (filterVal === "inactive" && !u.active);
+        return matchesText && matchesStatus;
+      });
+
+      masterCountBadge.textContent = `${list.length} user(s)`;
+
+      if (list.length === 0) {
+        masterUsersTable.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No matching users found.</td></tr>`;
+        return;
+      }
+
+      list.forEach((u) => {
+        const isShown = Boolean(revealedPasswords[u.id]);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="avatar" style="width:32px; height:32px; font-size:0.82rem;">${renderAvatarContent(u, true)}</div>
+              <strong>${escapeHtml(u.name)}</strong>
+            </div>
+          </td>
+          <td>@${escapeHtml(u.id)}</td>
+          <td>
+            <span class="pass-cell">
+              <span>${isShown ? escapeHtml(u.password) : "••••••••"}</span>
+              <button type="button" class="eye-btn" data-act="eye" data-id="${escapeHtml(u.id)}" title="Show/Hide Password">${isShown ? "🙈" : "👁️"}</button>
+            </span>
+          </td>
+          <td>
+            <span class="status-pill ${u.active ? "pill-active" : "pill-inactive"}">
+              ${u.active ? "Active" : "Inactive"}
+            </span>
+          </td>
+          <td>
+            <div class="action-group">
+              <button type="button" class="btn btn-sm btn-outline" data-act="pass" data-id="${escapeHtml(u.id)}">Reset Pass</button>
+              <button type="button" class="btn btn-sm btn-primary" data-act="toggle" data-id="${escapeHtml(u.id)}">${u.active ? "Deactivate" : "Activate"}</button>
+              <button type="button" class="btn btn-sm btn-danger" data-act="del" data-id="${escapeHtml(u.id)}">Delete</button>
+            </div>
+          </td>
+        `;
+        masterUsersTable.appendChild(tr);
+      });
+
+      masterUsersTable.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const uid = btn.dataset.id;
+          const act = btn.dataset.act;
+          const user = allUsers[uid];
+          if (!user) return;
+
+          if (act === "eye") {
+            revealedPasswords[uid] = !revealedPasswords[uid];
+            renderMasterTable();
+          } else if (act === "pass") {
+            const newPass = prompt(`Enter new password for ${user.name} (${uid}):`, user.password);
+            if (newPass && newPass.trim()) {
+              await update(ref(db, `pm_users/${uid}`), { password: newPass.trim() });
+              showToast("Password updated!");
+            }
+          } else if (act === "toggle") {
+            await update(ref(db, `pm_users/${uid}`), { active: !user.active });
+            showToast(user.active ? "User deactivated." : "User activated.");
+          } else if (act === "del") {
+            if (confirm(`Delete user ${user.name} (${uid}) permanently?`)) {
+              await remove(ref(db, `pm_users/${uid}`));
+              showToast("User deleted.");
+            }
+          }
+        });
+      });
+    }
+
+    // Sidebar Search & Filter
+    searchUserInput.addEventListener("input", renderUserList);
+    sidebarStatusFilter.addEventListener("change", renderUserList);
+
+    function renderUserList() {
+      const q = searchUserInput.value.trim().toLowerCase();
+      const statusFilter = sidebarStatusFilter.value;
+      userListContainer.innerHTML = "";
+
+      const usersArray = Object.values(allUsers)
+        .filter((u) => {
+          if (!currentUser || u.id === currentUser.id) return false;
+          const matchesQuery = u.name.toLowerCase().includes(q) || u.id.toLowerCase().includes(q);
+          const online = isUserOnline(u.id);
+          const matchesFilter =
+            statusFilter === "all" ||
+            (statusFilter === "online" && online) ||
+            (statusFilter === "active" && u.active);
+          return matchesQuery && matchesFilter;
+        })
+        .sort((a, b) => {
+          const tA = lastMsgMeta[a.id]?.timestamp || 0;
+          const tB = lastMsgMeta[b.id]?.timestamp || 0;
+          if (tB !== tA) return tB - tA;
+          return (isUserOnline(b.id) ? 1 : 0) - (isUserOnline(a.id) ? 1 : 0);
+        });
+
+      if (usersArray.length === 0) {
+        userListContainer.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-size:0.86rem;">No users found.</div>`;
+        return;
+      }
+
+      usersArray.forEach((u) => {
+        const div = document.createElement("div");
+        div.className = `user-item ${selectedPeer && selectedPeer.id === u.id ? "active" : ""}`;
+        const isTyping = peerTypingMap[u.id];
+        const unread = unreadCounts[u.id] || 0;
+        const lm = lastMsgMeta[u.id];
+
+        const subHtml = isTyping
+          ? `<span class="user-sub typing-text">typing...</span>`
+          : `<span class="user-sub">${lm ? escapeHtml(lm.preview) : `@${escapeHtml(u.id)}`}</span>`;
+
+        div.innerHTML = `
+          <div class="avatar">${renderAvatarContent(u, true)}</div>
+          <div class="user-meta">
+            <div class="user-meta-top">
+              <span class="user-name">${escapeHtml(u.name)}</span>
+              <span class="msg-time-mini">${lm?.time ? escapeHtml(lm.time) : ""}</span>
+            </div>
+            <div class="user-meta-bottom">
+              ${subHtml}
+              ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ""}
+            </div>
+          </div>
+        `;
+        div.addEventListener("click", () => selectChatUser(u));
+        userListContainer.appendChild(div);
+      });
+    }
+
+    // Render Call Logs View
+    function renderCallLogs() {
+      callLogsContainer.innerHTML = "";
+      if (callLogsList.length === 0) {
+        callLogsContainer.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-size:0.86rem;">No recent calls yet.</div>`;
+        return;
+      }
+
+      callLogsList.forEach((log) => {
+        const peer = allUsers[log.peerId] || { id: log.peerId, name: log.peerName || log.peerId };
+        const isMissed = log.status === "missed" || log.status === "rejected";
+        const arrow = log.direction === "incoming" ? "↙️" : "↗️";
+        const durText = log.duration ? ` • ${formatDuration(log.duration)}` : "";
+
+        const row = document.createElement("div");
+        row.className = "call-log-item";
+        row.innerHTML = `
+          <div class="call-log-info">
+            <div class="avatar" style="width:42px; height:42px;">${renderAvatarContent(peer, true)}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:600; font-size:0.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${escapeHtml(peer.name)}
+              </div>
+              <div class="call-dir-badge ${isMissed ? "call-missed" : ""}">
+                ${arrow} ${escapeHtml(log.status)} • ${escapeHtml(log.timeStr || "")}${durText}
+              </div>
+            </div>
+          </div>
+          <button type="button" class="icon-btn" title="Call back (${log.type})" data-peer="${escapeHtml(peer.id)}" data-type="${escapeHtml(log.type || "audio")}">
+            ${log.type === "video" ? "📹" : "📞"}
+          </button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          if (allUsers[peer.id]) {
+            selectedPeer = allUsers[peer.id];
+            startCall(log.type || "audio");
+          } else {
+            showToast("User no longer exists.");
+          }
+        });
+        callLogsContainer.appendChild(row);
+      });
+    }
+
+    // Select Chat User & Open Focused Chat Room View
+    function selectChatUser(user, pushStack = true) {
+      selectedPeer = user;
+      cancelEditMode();
+      emojiPopover.classList.add("hidden");
+
+      // Clear unread badge
+      set(ref(db, `pm_unread/${currentUser.id}/${selectedPeer.id}`), 0).catch(() => {});
+
+      updateChatHeader();
+      navigateToScreen("chatRoom", { pushStack });
+
+      if (currentRoomRef && currentRoomCallback) {
+        off(currentRoomRef, "value", currentRoomCallback);
+      }
+
+      const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+      const roomRef = ref(db, `pm_chats/${roomId}`);
+      const roomCb = (snap) => {
+        const msgs = snap.val() || {};
+        allMessages[roomId] = msgs;
+        renderMessages();
+
+        // Mark incoming unread messages as read (blue ticks)
+        Object.values(msgs).forEach((m) => {
+          if (m.senderId === selectedPeer.id && !m.read) {
+            update(ref(db, `pm_chats/${roomId}/${m.id}`), { read: true }).catch(() => {});
+          }
+        });
+        if ((unreadCounts[selectedPeer.id] || 0) > 0) {
+          set(ref(db, `pm_unread/${currentUser.id}/${selectedPeer.id}`), 0).catch(() => {});
+        }
+      };
+
+      currentRoomRef = roomRef;
+      currentRoomCallback = roomCb;
+      onValue(roomRef, roomCb);
+    }
+
+    function updateChatHeader() {
+      if (!selectedPeer) return;
+      renderBreadcrumb([
+        { label: "Menu", target: "menu" },
+        { label: "Chats", target: "chatsList" },
+        { label: selectedPeer.name }
+      ]);
+      chatAvatar.innerHTML = renderAvatarContent(selectedPeer, true);
+      chatUserName.textContent = selectedPeer.name;
+
+      const online = isUserOnline(selectedPeer.id);
+      const lastSeen = getUserLastSeen(selectedPeer.id);
+
+      if (peerTypingMap[selectedPeer.id]) {
+        chatUserStatus.textContent = "typing...";
+        chatUserStatus.style.color = "var(--primary)";
+        chatUserStatus.style.fontWeight = "600";
+      } else {
+        chatUserStatus.textContent = formatLastSeen(lastSeen, online);
+        chatUserStatus.style.color = online ? "var(--primary)" : "var(--text-muted)";
+        chatUserStatus.style.fontWeight = online ? "600" : "400";
+      }
+    }
+
+    // Typing Indicator Broadcast
+    messageInput.addEventListener("input", () => {
+      if (!selectedPeer || !currentUser) return;
+      const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+      const myTypingRef = ref(db, `pm_typing/${roomId}/${currentUser.id}`);
+
+      set(myTypingRef, true).catch(() => {});
+      if (typingTimeout) clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        set(myTypingRef, false).catch(() => {});
+      }, 2000);
+    });
+
+    // Emoji Picker Setup
+    function initEmojiPicker() {
+      emojiCats.innerHTML = "";
+      const keys = Object.keys(EMOJI_CATEGORIES);
+      keys.forEach((catIcon, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `emoji-cat-btn ${idx === 0 ? "active" : ""}`;
+        btn.textContent = catIcon;
+        btn.addEventListener("click", () => {
+          emojiCats.querySelectorAll(".emoji-cat-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderEmojiGrid(catIcon);
+        });
+        emojiCats.appendChild(btn);
+      });
+      renderEmojiGrid(keys[0]);
+    }
+
+    function renderEmojiGrid(catKey) {
+      emojiGrid.innerHTML = "";
+      (EMOJI_CATEGORIES[catKey] || []).forEach((em) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "emoji-item";
+        btn.textContent = em;
+        btn.addEventListener("click", () => {
+          const start = messageInput.selectionStart || messageInput.value.length;
+          const end = messageInput.selectionEnd || messageInput.value.length;
+          const val = messageInput.value;
+          messageInput.value = val.slice(0, start) + em + val.slice(end);
+          messageInput.focus();
+          messageInput.selectionStart = messageInput.selectionEnd = start + em.length;
+        });
+        emojiGrid.appendChild(btn);
+      });
+    }
+
+    emojiToggleBtn.addEventListener("click", () => {
+      emojiPopover.classList.toggle("hidden");
+    });
+
+    // Image & Document Attachments
+    attachImgBtn.addEventListener("click", () => imageFileInput.click());
+    attachFileBtn.addEventListener("click", () => docFileInput.click());
+
+    imageFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file || !selectedPeer || !currentUser) return;
+      try {
+        showToast("Compressing & sending image...");
+        const dataUrl = await compressImageFile(file, 720, 0.72);
+        await sendPayloadMessage({
+          msgType: "image",
+          mediaData: dataUrl,
+          fileName: file.name,
+          text: ""
+        }, "📷 Photo");
+      } catch (err) {
+        showToast("Could not send image.");
+      }
+      imageFileInput.value = "";
+    });
+
+    docFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file || !selectedPeer || !currentUser) return;
+      if (file.size > 2.5 * 1024 * 1024) {
+        showToast("Please select a file smaller than 2.5 MB.");
+        docFileInput.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const sizeKb = Math.max(1, Math.round(file.size / 1024));
+        await sendPayloadMessage({
+          msgType: "file",
+          mediaData: ev.target.result,
+          fileName: file.name,
+          fileSize: `${sizeKb} KB`,
+          text: ""
+        }, `📎 ${file.name}`);
+      };
+      reader.readAsDataURL(file);
+      docFileInput.value = "";
+    });
+
+    // Send Text or Edited Message
+    messageForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedPeer || !currentUser) return;
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      emojiPopover.classList.add("hidden");
+      const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+      set(ref(db, `pm_typing/${roomId}/${currentUser.id}`), false).catch(() => {});
+
+      if (editingMessageId) {
+        await update(ref(db, `pm_chats/${roomId}/${editingMessageId}`), {
+          text,
+          edited: true
+        });
+        await update(ref(db, `pm_last_msg/${roomId}`), {
+          preview: text,
+          timestamp: Date.now()
+        });
+        cancelEditMode();
+      } else {
+        await sendPayloadMessage({ msgType: "text", text }, text);
+      }
+
+      messageInput.value = "";
+    });
+
+    async function sendPayloadMessage(extraFields, previewText) {
+      const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const msgId = "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+      const msgObj = {
+        id: msgId,
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        time: timeStr,
+        timestamp: Date.now(),
+        edited: false,
+        deleted: false,
+        read: false,
+        ...extraFields
+      };
+
+      await set(ref(db, `pm_chats/${roomId}/${msgId}`), msgObj);
+      await set(ref(db, `pm_last_msg/${roomId}`), {
+        preview: previewText,
+        time: timeStr,
+        timestamp: Date.now()
+      });
+
+      // Increment unread count for recipient
+      const peerUnreadRef = ref(db, `pm_unread/${selectedPeer.id}/${currentUser.id}`);
+      const snap = await get(peerUnreadRef);
+      const currentCount = snap.exists() ? Number(snap.val()) : 0;
+      await set(peerUnreadRef, currentCount + 1);
+    }
+
+    // Edit & Delete Message Helpers
+    function startEditMessage(msg) {
+      editingMessageId = msg.id;
+      editPreviewText.textContent = msg.text.slice(0, 42) + (msg.text.length > 42 ? "..." : "");
+      editBanner.classList.remove("hidden");
+      messageInput.value = msg.text;
+      messageInput.focus();
+    }
+
+    function cancelEditMode() {
+      editingMessageId = null;
+      editBanner.classList.add("hidden");
+      messageInput.value = "";
+    }
+
+    cancelEditBtn.addEventListener("click", cancelEditMode);
+
+    async function deleteMessage(msgId) {
+      if (!selectedPeer) return;
+      if (!confirm("Delete this message for everyone?")) return;
+      const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+      await update(ref(db, `pm_chats/${roomId}/${msgId}`), {
+        deleted: true,
+        text: "This message was deleted",
+        mediaData: null
+      });
+      if (editingMessageId === msgId) cancelEditMode();
+    }
+
+    // Render Messages with Blue Ticks, Images & Files
+    function renderMessages() {
+      if (!selectedPeer) return;
+      const roomId = getChatRoomId(currentUser.id, selectedPeer.id);
+      const msgsObj = allMessages[roomId] || {};
+      const msgsList = Object.values(msgsObj).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+      messagesContainer.innerHTML = "";
+      if (msgsList.length === 0) {
+        messagesContainer.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:0.84rem; margin-top:20px;">No messages yet. Say hello to ${escapeHtml(selectedPeer.name)}!</div>`;
+        return;
+      }
+
+      msgsList.forEach((m) => {
+        const isOut = m.senderId === currentUser.id;
+        const row = document.createElement("div");
+        row.className = `msg-row ${isOut ? "out" : "in"}`;
+
+        let bodyHtml = "";
+        if (m.deleted) {
+          bodyHtml = `<span class="msg-deleted">🚫 This message was deleted</span>`;
+        } else if (m.msgType === "image" && m.mediaData) {
+          bodyHtml = `<img src="${m.mediaData}" class="msg-image" alt="Photo" />`;
+        } else if (m.msgType === "file" && m.mediaData) {
+          bodyHtml = `
+            <div class="msg-file-card">
+              <div class="msg-file-icon">📄</div>
+              <div class="msg-file-details">
+                <div class="msg-file-name">${escapeHtml(m.fileName || "Document")}</div>
+                <div class="msg-file-size">${escapeHtml(m.fileSize || "")}</div>
+              </div>
+              <a href="${m.mediaData}" download="${escapeHtml(m.fileName || "file")}" class="btn btn-sm btn-primary" style="text-decoration:none;">⬇</a>
+            </div>
+          `;
+        } else {
+          bodyHtml = `<span>${escapeHtml(m.text)}</span>`;
+        }
+
+        const canEdit = isOut && !m.deleted && (!m.msgType || m.msgType === "text");
+        const actionsHtml = isOut && !m.deleted
+          ? `<span class="msg-actions">
+              ${canEdit ? `<button type="button" class="msg-act-btn edit-btn" title="Edit">✏️</button>` : ""}
+              <button type="button" class="msg-act-btn del del-btn" title="Delete">🗑️</button>
+            </span>`
+          : "";
+
+        const tickHtml = isOut
+          ? `<span class="tick-icon ${m.read ? "tick-read" : ""}" title="${m.read ? "Read" : "Delivered"}">✓✓</span>`
+          : "";
+
+        row.innerHTML = `
+          <div class="msg-bubble">
+            <div>${bodyHtml}</div>
+            <div class="msg-footer">
+              ${m.edited && !m.deleted ? `<span>edited</span>` : ""}
+              <span>${escapeHtml(m.time || "")}</span>
+              ${tickHtml}
+              ${actionsHtml}
+            </div>
+          </div>
+        `;
+
+        if (m.msgType === "image" && m.mediaData && !m.deleted) {
+          row.querySelector(".msg-image").addEventListener("click", () => {
+            lightboxImage.src = m.mediaData;
+            lightboxModal.classList.remove("hidden");
+          });
+        }
+
+        if (canEdit) {
+          row.querySelector(".edit-btn").addEventListener("click", () => startEditMessage(m));
+        }
+        if (isOut && !m.deleted) {
+          row.querySelector(".del-btn").addEventListener("click", () => deleteMessage(m.id));
+        }
+
+        messagesContainer.appendChild(row);
+      });
+
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // Call Logging Helper
+    async function recordCallLog(peerId, peerName, type, direction, status, durationSec = 0) {
+      if (!currentUser || !peerId) return;
+      const logId = "call_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      await set(ref(db, `pm_call_logs/${currentUser.id}/${logId}`), {
+        id: logId,
+        peerId,
+        peerName,
+        type,
+        direction,
+        status,
+        duration: durationSec,
+        timeStr,
+        timestamp: Date.now()
+      });
+    }
+
+    // Real-Time Audio & Video Calling (WebRTC + Child-Node ICE + Ringtone)
+    audioCallBtn.addEventListener("click", () => startCall("audio"));
+    videoCallBtn.addEventListener("click", () => startCall("video"));
+
+    async function startCall(type) {
+      if (!selectedPeer || !currentUser) return;
+      currentCallType = type;
+      currentCallPeerId = selectedPeer.id;
+      currentCallPeerName = selectedPeer.name;
+      currentCallDirection = "outgoing";
+      currentCallId = `${currentUser.id}_${selectedPeer.id}_${Date.now()}`;
+      callConnectedAt = null;
+      remoteDescriptionSet = false;
+      pendingIceCandidates = [];
+
+      callOverlay.classList.remove("hidden");
+      outgoingControls.classList.remove("hidden");
+      incomingControls.classList.add("hidden");
+      callPeerName.textContent = selectedPeer.name;
+      callStatusText.textContent = type === "video" ? "Requesting camera & mic..." : "Requesting microphone...";
+      audioAvatarPlaceholder.innerHTML = renderAvatarContent(selectedPeer, false);
+      audioAvatarPlaceholder.classList.remove("hidden");
+      remoteVideo.classList.add("hidden");
+      localVideo.classList.add("hidden");
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: type === "video"
+        });
+
+        if (type === "video") {
+          localVideo.srcObject = localStream;
+          localVideo.classList.remove("hidden");
+        }
+        callStatusText.textContent = "Ringing...";
+        startRingtone("outgoing");
+
+        peerConnection = new RTCPeerConnection(rtcConfig);
+        localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
+
+        peerConnection.ontrack = (event) => {
+          remoteVideo.srcObject = event.streams[0];
+          if (type === "video") {
+            remoteVideo.classList.remove("hidden");
+            audioAvatarPlaceholder.classList.add("hidden");
+          }
+          stopRingtone();
+          if (!callConnectedAt) callConnectedAt = Date.now();
+          callStatusText.textContent = "Connected";
+        };
+
+        const targetCallPath = `pm_calls/${selectedPeer.id}`;
+        await remove(ref(db, targetCallPath));
+
+        peerConnection.onicecandidate = (event) => {
+          if (event.candidate) {
+            push(ref(db, `${targetCallPath}/callerCandidates`), event.candidate.toJSON());
+          }
+        };
+
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+
+        await set(ref(db, targetCallPath), {
+          callId: currentCallId,
+          callerId: currentUser.id,
+          callerName: currentUser.name,
+          type,
+          status: "ringing",
+          offer: { type: offer.type, sdp: offer.sdp }
+        });
+
+        // Listen for answer & status updates
+        callSignalingRef = ref(db, targetCallPath);
+        callSignalingCb = async (snap) => {
+          const data = snap.val();
+          if (!data) {
+            finalizeAndCleanupCall("ended");
+            return;
+          }
+          if (data.answer && peerConnection && !remoteDescriptionSet) {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+            remoteDescriptionSet = true;
+            stopRingtone();
+            if (!callConnectedAt) callConnectedAt = Date.now();
+            callStatusText.textContent = "Connected";
+
+            for (const c of pendingIceCandidates) {
+              try { await peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+            }
+            pendingIceCandidates = [];
+          }
+          if (data.status === "rejected" || data.status === "ended") {
+            finalizeAndCleanupCall(data.status);
+          }
+        };
+        onValue(callSignalingRef, callSignalingCb);
+
+        // Listen for Callee ICE Candidates individually
+        candidatesRef = ref(db, `${targetCallPath}/calleeCandidates`);
+        candidatesCb = async (cSnap) => {
+          const cand = cSnap.val();
+          if (!cand || !peerConnection) return;
+          if (remoteDescriptionSet) {
+            try { await peerConnection.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+          } else {
+            pendingIceCandidates.push(cand);
+          }
+        };
+        onChildAdded(candidatesRef, candidatesCb);
+      } catch (err) {
+        stopRingtone();
+        showToast("Camera/Microphone permission denied or unavailable.");
+        cleanupCallUI();
+      }
+    }
+
+    function handleIncomingCall(callData) {
+      currentCallId = callData.callId;
+      currentCallType = callData.type || "video";
+      currentCallPeerId = callData.callerId;
+      currentCallPeerName = callData.callerName || "Unknown User";
+      currentCallDirection = "incoming";
+      callConnectedAt = null;
+      remoteDescriptionSet = false;
+      pendingIceCandidates = [];
+
+      const callerObj = allUsers[callData.callerId] || { name: currentCallPeerName };
+
+      callOverlay.classList.remove("hidden");
+      outgoingControls.classList.add("hidden");
+      incomingControls.classList.remove("hidden");
+      callPeerName.textContent = currentCallPeerName;
+      callStatusText.textContent = `Incoming ${currentCallType.toUpperCase()} Call...`;
+      audioAvatarPlaceholder.innerHTML = renderAvatarContent(callerObj, false);
+      audioAvatarPlaceholder.classList.remove("hidden");
+      remoteVideo.classList.add("hidden");
+      localVideo.classList.add("hidden");
+
+      startRingtone("incoming");
+
+      const myCallPath = `pm_calls/${currentUser.id}`;
+
+      acceptCallBtn.onclick = async () => {
+        stopRingtone();
+        incomingControls.classList.add("hidden");
+        outgoingControls.classList.remove("hidden");
+        callStatusText.textContent = "Connecting...";
+
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: currentCallType === "video"
+          });
+          if (currentCallType === "video") {
+            localVideo.srcObject = localStream;
+            localVideo.classList.remove("hidden");
+          }
+
+          peerConnection = new RTCPeerConnection(rtcConfig);
+          localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
+
+          peerConnection.ontrack = (event) => {
+            remoteVideo.srcObject = event.streams[0];
+            if (currentCallType === "video") {
+              remoteVideo.classList.remove("hidden");
+              audioAvatarPlaceholder.classList.add("hidden");
+            }
+            if (!callConnectedAt) callConnectedAt = Date.now();
+            callStatusText.textContent = "Connected";
+          };
+
+          peerConnection.onicecandidate = (event) => {
+            if (event.candidate) {
+              push(ref(db, `${myCallPath}/calleeCandidates`), event.candidate.toJSON());
+            }
+          };
+
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
+          remoteDescriptionSet = true;
+
+          // Listen for Caller ICE candidates via onChildAdded
+          candidatesRef = ref(db, `${myCallPath}/callerCandidates`);
+          candidatesCb = async (cSnap) => {
+            const cand = cSnap.val();
+            if (!cand || !peerConnection) return;
+            try { await peerConnection.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+          };
+          onChildAdded(candidatesRef, candidatesCb);
+
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+
+          await update(ref(db, myCallPath), {
+            status: "connected",
+            answer: { type: answer.type, sdp: answer.sdp }
+          });
+
+          if (!callConnectedAt) callConnectedAt = Date.now();
+          callStatusText.textContent = "Connected";
+        } catch (err) {
+          stopRingtone();
+          showToast("Permission denied for Camera/Mic.");
+          finalizeAndCleanupCall("missed");
+        }
+      };
+
+      rejectCallBtn.onclick = async () => {
+        stopRingtone();
+        await update(ref(db, myCallPath), { status: "rejected" });
+        await remove(ref(db, myCallPath));
+        finalizeAndCleanupCall("rejected");
+      };
+    }
+
+    endCallBtn.addEventListener("click", async () => {
+      if (currentCallPeerId) await remove(ref(db, `pm_calls/${currentCallPeerId}`));
+      if (currentUser) await remove(ref(db, `pm_calls/${currentUser.id}`));
+      finalizeAndCleanupCall("ended");
+    });
+
+    function finalizeAndCleanupCall(endReason) {
+      if (currentCallId && currentCallPeerId) {
+        const durSec = callConnectedAt ? Math.max(1, Math.round((Date.now() - callConnectedAt) / 1000)) : 0;
+        let logStatus = "completed";
+        if (!callConnectedAt) {
+          logStatus = endReason === "rejected" ? "rejected" : (currentCallDirection === "incoming" ? "missed" : "no answer");
+        }
+        recordCallLog(currentCallPeerId, currentCallPeerName, currentCallType, currentCallDirection, logStatus, durSec);
+      }
+      cleanupCallUI();
+    }
+
+    toggleMicBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      isMicMuted = !isMicMuted;
+      localStream.getAudioTracks().forEach((t) => (t.enabled = !isMicMuted));
+      toggleMicBtn.style.background = isMicMuted ? "#ea4335" : "rgba(255,255,255,0.16)";
+    });
+
+    toggleCamBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      isCamOff = !isCamOff;
+      localStream.getVideoTracks().forEach((t) => (t.enabled = !isCamOff));
+      toggleCamBtn.style.background = isCamOff ? "#ea4335" : "rgba(255,255,255,0.16)";
+    });
+
+    function cleanupCallUI() {
+      stopRingtone();
+      if (callSignalingRef && callSignalingCb) {
+        off(callSignalingRef, "value", callSignalingCb);
+        callSignalingRef = null;
+        callSignalingCb = null;
+      }
+      if (candidatesRef && candidatesCb) {
+        off(candidatesRef, "child_added", candidatesCb);
+        candidatesRef = null;
+        candidatesCb = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      currentCallId = null;
+      currentCallPeerId = null;
+      callConnectedAt = null;
+      remoteDescriptionSet = false;
+      pendingIceCandidates = [];
+      isMicMuted = false;
+      isCamOff = false;
+      toggleMicBtn.style.background = "rgba(255,255,255,0.16)";
+      toggleCamBtn.style.background = "rgba(255,255,255,0.16)";
+      remoteVideo.srcObject = null;
+      localVideo.srcObject = null;
+      callOverlay.classList.add("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Restore Active Tab Session (Non-blocking)
+    (async function init() {
+      try {
+        const rawSession = safeSessionGet(SESSION_KEY);
+        if (rawSession) {
+          const { id } = JSON.parse(rawSession);
+          if (id === MASTER_ID) {
+            currentUser = {
+              id: MASTER_ID,
+              name: MASTER_NAME,
+              password: MASTER_PASS,
+              active: true,
+              role: "master"
+            };
+            enterDashboard();
+            return;
+          }
+          if (id) {
+            const snap = await withTimeout(get(ref(db, `pm_users/${id}`)), 3500);
+            if (snap.exists()) {
+              const user = snap.val();
+              if (user.active) {
+                currentUser = user;
+                enterDashboard();
+                return;
+              }
+            }
+            safeSessionRemove(SESSION_KEY);
+          }
+        }
+      } catch (err) {
+        console.error("Init session check:", err);
+      }
+    })();
+  </script>
+</body>
+</html>
