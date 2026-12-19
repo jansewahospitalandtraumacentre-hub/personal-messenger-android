@@ -14,6 +14,9 @@ on:
         required: true
         default: '1.0'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,27 +40,25 @@ jobs:
           INPUT_V_CODE: ${{ github.event.inputs.version_code }}
           INPUT_V_NAME: ${{ github.event.inputs.version_name }}
         run: |
-          V_CODE="${INPUT_V_CODE:-1}"
-          V_NAME="${INPUT_V_NAME:-1.0}"
-          echo "Preparing build with versionCode=$V_CODE and versionName=$V_NAME"
+          V_CODE="${INPUT_V_CODE:-${{ github.run_number }}}"
+          V_NAME="${INPUT_V_NAME:-1.0.${{ github.run_number }}}"
+          echo "V_CODE=$V_CODE" >> $GITHUB_ENV
+          echo "V_NAME=$V_NAME" >> $GITHUB_ENV
           mkdir -p www
           cp index.html www/index.html
           sed -i -E "s/const CURRENT_VERSION_CODE = [0-9]+;/const CURRENT_VERSION_CODE = ${V_CODE};/" www/index.html
 
-      - name: Setup Capacitor Android Project & Permissions
+      - name: Setup Capacitor Android Project & Plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           npx cap init "Personal Messenger" "com.fareed.personalmessenger" --web-dir www
           npx cap add android
           npx cap sync android
 
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          # Enable cleartext traffic & keyboard resize
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
           sed -i 's/android:windowSoftInputMode="[^"]*"/android:windowSoftInputMode="adjustResize"/g' "$MANIFEST"
-
-          # Add Call, SMS, Contacts, Camera, Mic, Vibration & Notification permissions
           sed -i '/<application/i \
             <uses-permission android:name="android.permission.INTERNET" />\n\
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n\
@@ -73,13 +74,7 @@ jobs:
             <uses-permission android:name="android.permission.RECEIVE_SMS" />' "$MANIFEST"
 
       - name: Update Gradle Version Code & Name
-        env:
-          INPUT_V_CODE: ${{ github.event.inputs.version_code }}
-          INPUT_V_NAME: ${{ github.event.inputs.version_name }}
         run: |
-          V_CODE="${INPUT_V_CODE:-1}"
-          V_NAME="${INPUT_V_NAME:-1.0}"
-          echo "Setting Gradle versionCode=$V_CODE and versionName=$V_NAME"
           sed -i -E "s/(versionCode[[:space:]]+)[0-9]+/\1${V_CODE}/" android/app/build.gradle
           sed -i -E "s/(versionName[[:space:]]+)\"[^\"]+\"/\1\"${V_NAME}\"/" android/app/build.gradle
 
@@ -92,6 +87,22 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PersonalMessenger-v${{ github.event.inputs.version_name || '1.0' }}-APK
+          name: PersonalMessenger-v${{ env.V_NAME }}-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
+
+      - name: Publish GitHub Release & Auto APK Link
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.V_NAME }}-${{ env.V_CODE }}
+          name: Personal Messenger v${{ env.V_NAME }}
+          body: ${{ github.event.head_commit.message || 'Manual APK build update' }}
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Notify Master Notification Bar via Firebase
+        run: |
+          DESC=$(echo "${{ github.event.head_commit.message || 'New APK build ready' }}" | tr -d '\n\r"' | cut -c1-180)
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/v${V_NAME}-${V_CODE}/app-debug.apk"
+          curl -X PUT -H "Content-Type: application/json" \
+            -d "{\"versionCode\": ${V_CODE}, \"versionName\": \"${V_NAME}\", \"description\": \"${DESC}\", \"apkUrl\": \"${APK_URL}\", \"updatedAt\": $(date +%s)000}" \
+            "https://personal-messenger-9497b-default-rtdb.asia-southeast1.firebasedatabase.app/pm_master_updates.json"
