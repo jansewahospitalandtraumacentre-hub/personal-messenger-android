@@ -1120,14 +1120,19 @@
       position: absolute;
       bottom: 14px;
       right: 14px;
-      width: 135px;
-      height: 185px;
+      width: 120px;
+      height: 165px;
       object-fit: cover;
       border-radius: 14px;
       border: 2px solid var(--primary);
       background: #000;
-      z-index: 5;
+      z-index: 10;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
+    #localVideo:active { cursor: grabbing; }
     .audio-avatar {
       width: 112px;
       height: 112px;
@@ -1250,6 +1255,19 @@
           </div>
         </div>
         <span class="status-pill pill-active">● Online &amp; Synced</span>
+      </div>
+
+      <!-- Master Only: Auto Update Notification Bar (GitHub Actions -> Firebase) -->
+      <div id="masterUpdateBar" class="hidden" style="width:100%; max-width:780px; background:var(--bg-panel); border:1.5px solid var(--primary); border-radius:16px; padding:14px 18px; margin-bottom:20px; box-shadow:var(--shadow); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:0.86rem; font-weight:700; color:var(--primary);">🔔 Master Update Notification</div>
+          <div id="masterUpdateBarTitle" style="font-size:0.92rem; font-weight:600; margin-top:2px;">Naya APK Build Taiyaar Hai!</div>
+          <div id="masterUpdateBarDesc" style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Commit details aur APK link loading...</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a id="masterUpdateBarDownload" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration:none;">⬇ Download APK</a>
+          <button type="button" id="masterUpdateBarPushBtn" class="btn btn-outline btn-sm">📢 Push to Users</button>
+        </div>
       </div>
 
       <div class="hub-grid">
@@ -2057,6 +2075,23 @@
         setTimeout(() => { if (banner.parentNode) banner.remove(); }, 4500);
       }
 
+      // Native Android Notification Bar (Capacitor LocalNotifications)
+      try {
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+          window.Capacitor.Plugins.LocalNotifications.schedule({
+            notifications: [{
+              title: title,
+              body: body,
+              id: Math.floor(Date.now() % 100000),
+              schedule: { at: new Date(Date.now() + 100) },
+              smallIcon: "ic_stat_icon_config_sample",
+              actionTypeId: "",
+              extra: null
+            }]
+          });
+        }
+      } catch (_) {}
+
       // Phone / Browser OS Notification
       if ("Notification" in window && Notification.permission === "granted") {
         try {
@@ -2735,6 +2770,44 @@
         callsHeaderSummary.textContent = `${callLogsList.length} total`;
         renderCallLogs();
       });
+
+      // 4b. Master-Only Update Notification Bar Listener (from GitHub Actions)
+      const masterUpdateBar = document.getElementById("masterUpdateBar");
+      const masterUpdateBarTitle = document.getElementById("masterUpdateBarTitle");
+      const masterUpdateBarDesc = document.getElementById("masterUpdateBarDesc");
+      const masterUpdateBarDownload = document.getElementById("masterUpdateBarDownload");
+      const masterUpdateBarPushBtn = document.getElementById("masterUpdateBarPushBtn");
+
+      if (currentUser && currentUser.id === MASTER_ID && masterUpdateBar) {
+        onValue(ref(db, "pm_master_updates"), (snap) => {
+          const mu = snap.val();
+          if (!mu || !mu.apkUrl) {
+            masterUpdateBar.classList.add("hidden");
+            return;
+          }
+          masterUpdateBarTitle.textContent = `Build v${mu.versionName || mu.versionCode} (#${mu.versionCode})`;
+          masterUpdateBarDesc.textContent = mu.description || "Auto-generated build from GitHub Actions";
+          masterUpdateBarDownload.href = mu.apkUrl;
+          masterUpdateBar.classList.remove("hidden");
+
+          if (masterUpdateBarPushBtn) {
+            masterUpdateBarPushBtn.onclick = async () => {
+              try {
+                await set(ref(db, "pm_app_update"), {
+                  versionCode: Number(mu.versionCode) || 2,
+                  versionName: String(mu.versionName || "1.1"),
+                  apkUrl: mu.apkUrl,
+                  notes: mu.description || "Naye features aur bug fixes.",
+                  updatedAt: Date.now()
+                });
+                showToast(`Update v${mu.versionName || mu.versionCode} sabhi users ko push kar diya gaya!`);
+              } catch (err) {
+                showToast("Update push karne mein error aaya.");
+              }
+            };
+          }
+        });
+      }
 
       // 5. Real-Time App Update Pop-up Listener (Firebase driven)
       const updateModal = document.getElementById("updateModal");
@@ -3707,6 +3780,51 @@
       } catch (err) {
         console.error("Init session check:", err);
       }
+    })();
+    // Draggable Video Box (#localVideo) - Move Up/Down/Left/Right with Touch or Mouse
+    (function makeLocalVideoDraggable() {
+      const el = document.getElementById("localVideo");
+      if (!el) return;
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      function onStart(e) {
+        const pt = e.touches ? e.touches[0] : e;
+        const rect = el.getBoundingClientRect();
+        const parentRect = el.parentElement.getBoundingClientRect();
+        dragging = true;
+        startX = pt.clientX;
+        startY = pt.clientY;
+        origLeft = rect.left - parentRect.left;
+        origTop = rect.top - parentRect.top;
+        el.style.right = "auto";
+        el.style.bottom = "auto";
+        el.style.left = origLeft + "px";
+        el.style.top = origTop + "px";
+      }
+
+      function onMove(e) {
+        if (!dragging) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const parentRect = el.parentElement.getBoundingClientRect();
+        let nextLeft = origLeft + (pt.clientX - startX);
+        let nextTop = origTop + (pt.clientY - startY);
+        const maxLeft = Math.max(0, parentRect.width - el.offsetWidth);
+        const maxTop = Math.max(0, parentRect.height - el.offsetHeight);
+        nextLeft = Math.max(0, Math.min(nextLeft, maxLeft));
+        nextTop = Math.max(0, Math.min(nextTop, maxTop));
+        el.style.left = nextLeft + "px";
+        el.style.top = nextTop + "px";
+        if (e.cancelable) e.preventDefault();
+      }
+
+      function onEnd() { dragging = false; }
+
+      el.addEventListener("mousedown", onStart);
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onEnd);
+      el.addEventListener("touchstart", onStart, { passive: true });
+      window.addEventListener("touchmove", onMove, { passive: false });
+      window.addEventListener("touchend", onEnd);
     })();
   </script>
 </body>
