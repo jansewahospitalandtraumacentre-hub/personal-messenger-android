@@ -1201,6 +1201,10 @@
       </div>
       <button type="button" id="themeToggleBtn" class="btn btn-light btn-sm" title="Switch Theme">🌙</button>
       <div id="headerControls" class="header-actions hidden">
+        <button type="button" id="openNotifBtn" class="btn btn-light btn-sm" title="Notifications from Master Admin" style="position:relative; padding:5px 9px;">
+          🔔
+          <span id="headerNotifBadge" class="hidden" style="position:absolute; top:-4px; right:-4px; background:#ea4335; color:#fff; font-size:0.62rem; font-weight:700; min-width:16px; height:16px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; padding:0 4px;">0</span>
+        </button>
         <div id="openProfileBtn" class="badge-user" title="Open Profile & Settings">
           <div id="headerAvatarBox" class="header-mini-avatar">U</div>
           <span id="currentUserBadge">User</span>
@@ -1394,6 +1398,15 @@
       <div id="callLogsContainer" class="user-list"></div>
     </section>
 
+    <!-- 4b. Focused Notifications View (notificationsView) -->
+    <section id="notificationsView" class="focused-section hidden">
+      <div style="padding:12px 18px; border-bottom:1px solid var(--border); background:var(--bg-sidebar); display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:0.95rem; color:var(--primary);">🔔 Admin Notifications &amp; Updates</strong>
+        <span id="notifHeaderCount" style="font-size:0.78rem; color:var(--text-muted);"></span>
+      </div>
+      <div id="notificationsListContainer" class="user-list" style="padding:14px; display:flex; flex-direction:column; gap:12px;"></div>
+    </section>
+
     <!-- 5. Focused Profile & Settings View (profileView) -->
     <section id="profileView" class="profile-view-panel hidden">
       <div class="profile-view-card">
@@ -1541,28 +1554,95 @@
           </div>
         </div>
         <div class="card" style="grid-column: 1 / -1;">
-          <h3>🚀 Publish App Update (Users ko Update Pop-up bhejein)</h3>
-          <form id="publishUpdateForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>New Version Code (Number)</label>
-              <input type="number" id="updVersionCode" class="form-control" placeholder="e.g. 2" min="1" required />
+          <h3>
+            <span>🚀 Publish App Update (Auto-Filled from GitHub Build)</span>
+            <button type="button" id="autoFillUpdateBtn" class="btn btn-outline btn-sm">↻ Auto-Fill Latest Build</button>
+          </h3>
+          <form id="publishUpdateForm" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>New Version Code (Number)</label>
+                <input type="number" id="updVersionCode" class="form-control" placeholder="e.g. 2" min="1" required />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>New Version Name</label>
+                <input type="text" id="updVersionName" class="form-control" placeholder="e.g. 1.1" required />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>APK Download Link (Auto URL)</label>
+                <input type="url" id="updApkUrl" class="form-control" placeholder="https://github.com/.../app-debug.apk" required />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Update Notes (Auto Description)</label>
+                <input type="text" id="updNotes" class="form-control" placeholder="Bug fixes & new features" />
+              </div>
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>New Version Name</label>
-              <input type="text" id="updVersionName" class="form-control" placeholder="e.g. 1.1" required />
+
+            <div style="background:var(--bg-subbar); border:1px solid var(--border); border-radius:12px; padding:10px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                <label style="font-size:0.82rem; font-weight:600; margin:0;">Select Users to Push Update Alert:</label>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" id="updSelectAllUsersBtn" class="btn btn-sm btn-outline">Select All</button>
+                  <button type="button" id="updClearUsersBtn" class="btn btn-sm btn-outline">Clear</button>
+                </div>
+              </div>
+              <div id="updUserCheckboxes" style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.82rem;"></div>
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>APK Download Link (GitHub Releases URL)</label>
-              <input type="url" id="updApkUrl" class="form-control" placeholder="https://github.com/.../app-debug.apk" required />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Update Notes (Kya naya hai?)</label>
-              <input type="text" id="updNotes" class="form-control" placeholder="Bug fixes & new features" />
-            </div>
+
             <div>
-              <button type="submit" class="btn btn-primary" style="width:100%; height:42px;">📢 Push Update Alert</button>
+              <button type="submit" class="btn btn-primary" style="width:100%; height:42px;">📢 Push Update Alert to Selected Users</button>
             </div>
           </form>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <h3>📨 Send Direct Notification to Users (With Acknowledge Reply)</h3>
+          <form id="sendAdminNotifForm" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Notification Title</label>
+                <input type="text" id="adminNotifTitle" class="form-control" placeholder="e.g. Important Notice" required />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Message</label>
+                <input type="text" id="adminNotifMessage" class="form-control" placeholder="Type message for users..." required />
+              </div>
+            </div>
+
+            <div style="background:var(--bg-subbar); border:1px solid var(--border); border-radius:12px; padding:10px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                <label style="font-size:0.82rem; font-weight:600; margin:0;">Select Users to Notify:</label>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" id="notifSelectAllUsersBtn" class="btn btn-sm btn-outline">Select All</button>
+                  <button type="button" id="notifClearUsersBtn" class="btn btn-sm btn-outline">Clear</button>
+                </div>
+              </div>
+              <div id="notifUserCheckboxes" style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.82rem;"></div>
+            </div>
+
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%; height:42px;">🔔 Send Notification</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <h3>✅ User Acknowledge Responses (Master Inbox)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Notification / Update</th>
+                  <th>Status / Reply</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="masterAckTable">
+                <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No responses yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -1610,6 +1690,24 @@
       <div style="display:flex; gap:10px; justify-content:center;">
         <button type="button" id="updateLaterBtn" class="btn btn-outline" style="flex:1;">Baad mein</button>
         <a id="updateDownloadBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1; text-decoration:none;">⬇ Download &amp; Update</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mandatory Acknowledge Pop-up Modal (Stays visible until user acknowledges) -->
+  <div id="ackPopupModal" class="modal-backdrop hidden" style="z-index: 2500;">
+    <div class="login-card" style="max-width:380px; text-align:center; border:2px solid var(--primary);">
+      <div class="login-logo">🔔</div>
+      <h2 id="ackPopupTitle">Master Admin Notification</h2>
+      <p id="ackPopupMeta" style="font-size:0.78rem; color:var(--text-muted); margin:6px 0 12px;"></p>
+      <p id="ackPopupBody" style="font-size:0.9rem; color:var(--text-main); margin-bottom:16px; line-height:1.45; background:var(--bg-subbar); padding:12px; border-radius:10px;"></p>
+      <div class="form-group" style="text-align:left; margin-bottom:12px;">
+        <label for="ackReplyInput" style="font-size:0.78rem;">Optional Reply to Master Admin:</label>
+        <input type="text" id="ackReplyInput" class="form-control" placeholder="e.g. Ok, received!" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a id="ackPopupDownloadBtn" href="#" target="_blank" rel="noopener" class="btn btn-outline hidden" style="flex:1; text-decoration:none;">⬇ Download APK</a>
+        <button type="button" id="ackConfirmBtn" class="btn btn-primary" style="flex:1;">✅ Acknowledge</button>
       </div>
     </div>
   </div>
@@ -1760,6 +1858,11 @@
     const chatRoomView = document.getElementById("chatRoomView");
     const callsView = document.getElementById("callsView");
     const callsHeaderSummary = document.getElementById("callsHeaderSummary");
+    const notificationsView = document.getElementById("notificationsView");
+    const notificationsListContainer = document.getElementById("notificationsListContainer");
+    const notifHeaderCount = document.getElementById("notifHeaderCount");
+    const openNotifBtn = document.getElementById("openNotifBtn");
+    const headerNotifBadge = document.getElementById("headerNotifBadge");
     const profileView = document.getElementById("profileView");
     const profileThemeSwitchBtn = document.getElementById("profileThemeSwitchBtn");
     const requestPermsBtn = document.getElementById("requestPermsBtn");
@@ -2339,6 +2442,7 @@
       chatsListView.classList.add("hidden");
       chatRoomView.classList.add("hidden");
       callsView.classList.add("hidden");
+      notificationsView.classList.add("hidden");
       profileView.classList.add("hidden");
       masterSection.classList.add("hidden");
 
@@ -2364,6 +2468,10 @@
           callsView.classList.remove("hidden");
           renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Calls & Logs" }]);
           renderCallLogs();
+        } else if (screen === "notifications") {
+          notificationsView.classList.remove("hidden");
+          renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Notifications" }]);
+          renderNotificationsView();
         } else if (screen === "profile") {
           profileView.classList.remove("hidden");
           renderBreadcrumb([{ label: "Menu", target: "menu" }, { label: "Profile & Settings" }]);
@@ -2813,6 +2921,11 @@
     openProfileBtn.addEventListener("click", () => {
       navigateToScreen("profile");
     });
+    if (openNotifBtn) {
+      openNotifBtn.addEventListener("click", () => {
+        navigateToScreen("notifications");
+      });
+    }
     uploadPhotoTriggerBtn.addEventListener("click", () => profilePhotoInput.click());
 
     profilePhotoInput.addEventListener("change", async (e) => {
@@ -2926,7 +3039,10 @@
         });
 
         renderUserList();
-        if (currentUser && currentUser.id === MASTER_ID) renderMasterTable();
+        if (currentUser && currentUser.id === MASTER_ID) {
+          renderMasterTable();
+          renderMasterUserCheckboxes();
+        }
         if (selectedPeer && allUsers[selectedPeer.id]) {
           selectedPeer = allUsers[selectedPeer.id];
           updateChatHeader();
@@ -2993,6 +3109,146 @@
         });
       }
 
+      // 4c. Auto-Fill Publish Update fields from pm_master_updates (Latest GitHub Build)
+      function fillUpdateFieldsFromMaster(mu) {
+        if (!mu) return;
+        const vc = document.getElementById("updVersionCode");
+        const vn = document.getElementById("updVersionName");
+        const au = document.getElementById("updApkUrl");
+        const un = document.getElementById("updNotes");
+        if (vc && mu.versionCode) vc.value = mu.versionCode;
+        if (vn && (mu.versionName || mu.versionCode)) vn.value = mu.versionName || mu.versionCode;
+        if (au && mu.apkUrl) au.value = mu.apkUrl;
+        if (un && mu.description) un.value = mu.description;
+      }
+
+      const autoFillUpdateBtn = document.getElementById("autoFillUpdateBtn");
+      if (autoFillUpdateBtn && !autoFillUpdateBtn.dataset.bound) {
+        autoFillUpdateBtn.dataset.bound = "1";
+        autoFillUpdateBtn.addEventListener("click", async () => {
+          try {
+            const snap = await get(ref(db, "pm_master_updates"));
+            if (snap.exists()) {
+              fillUpdateFieldsFromMaster(snap.val());
+              showToast("Latest build details auto-filled!");
+            } else {
+              showToast("No latest build found in Firebase yet.");
+            }
+          } catch (_) {
+            showToast("Failed to load latest build.");
+          }
+        });
+      }
+
+      if (currentUser && currentUser.id === MASTER_ID) {
+        onValue(ref(db, "pm_master_updates"), (snap) => {
+          if (snap.exists()) fillUpdateFieldsFromMaster(snap.val());
+        });
+
+        // Listen for User Acknowledge Responses (Master Inbox)
+        const masterAckTable = document.getElementById("masterAckTable");
+        onValue(ref(db, "pm_admin_acks"), (snap) => {
+          if (!masterAckTable) return;
+          const data = snap.val() || {};
+          const list = Object.values(data).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          if (list.length === 0) {
+            masterAckTable.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No responses yet.</td></tr>`;
+            return;
+          }
+          masterAckTable.innerHTML = list.map((item) => `
+            <tr>
+              <td><strong>${escapeHtml(item.userName || item.userId)}</strong><br><span style="font-size:0.74rem; color:var(--text-muted);">@${escapeHtml(item.userId)}</span></td>
+              <td>${escapeHtml(item.title || "Notification")}</td>
+              <td><span class="status-pill pill-active">Acknowledged</span>${item.reply ? `<div style="margin-top:4px; font-size:0.8rem;">“${escapeHtml(item.reply)}”</div>` : ""}</td>
+              <td style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml(item.timeStr || "")}</td>
+            </tr>
+          `).join("");
+        });
+      }
+
+      // 4d. User Notifications Inbox & Mandatory Acknowledge Pop-up Listener
+      window.pmUserNotifs = [];
+      onValue(ref(db, `pm_user_notifications/${currentUser.id}`), (snap) => {
+        const val = snap.val() || {};
+        const list = Object.values(val).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        window.pmUserNotifs = list;
+
+        const unacked = list.filter((n) => !n.acknowledged);
+        if (headerNotifBadge) {
+          if (unacked.length > 0) {
+            headerNotifBadge.textContent = unacked.length;
+            headerNotifBadge.classList.remove("hidden");
+          } else {
+            headerNotifBadge.classList.add("hidden");
+          }
+        }
+        if (activeScreen === "notifications") renderNotificationsView();
+
+        // Keep showing mandatory pop-up for the newest unacknowledged notification
+        if (unacked.length > 0) {
+          showAckPopup(unacked[0]);
+        } else {
+          const ackModal = document.getElementById("ackPopupModal");
+          if (ackModal) ackModal.classList.add("hidden");
+        }
+      });
+
+      // Master Panel: Send Direct Notification Form
+      const sendAdminNotifForm = document.getElementById("sendAdminNotifForm");
+      if (sendAdminNotifForm && !sendAdminNotifForm.dataset.bound) {
+        sendAdminNotifForm.dataset.bound = "1";
+        sendAdminNotifForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const title = document.getElementById("adminNotifTitle").value.trim();
+          const body = document.getElementById("adminNotifMessage").value.trim();
+          const checked = Array.from(document.querySelectorAll('input[name="notifTargetUser"]:checked')).map((el) => el.value);
+          if (!title || !body) return;
+          if (checked.length === 0) {
+            showToast("Please select at least one user.");
+            return;
+          }
+          const notifId = "ntf_" + Date.now();
+          const nowStr = new Date().toLocaleString();
+          try {
+            await Promise.all(checked.map((uid) =>
+              set(ref(db, `pm_user_notifications/${uid}/${notifId}`), {
+                id: notifId,
+                type: "message",
+                title,
+                body,
+                timeStr: nowStr,
+                timestamp: Date.now(),
+                acknowledged: false
+              })
+            ));
+            showToast(`Notification sent to ${checked.length} user(s)!`);
+            sendAdminNotifForm.reset();
+          } catch (err) {
+            showToast("Failed to send notification.");
+          }
+        });
+      }
+
+      // Select All / Clear buttons for user checkboxes
+      const bindCheckAll = (selBtnId, clrBtnId, inputName) => {
+        const sb = document.getElementById(selBtnId);
+        const cb = document.getElementById(clrBtnId);
+        if (sb && !sb.dataset.bound) {
+          sb.dataset.bound = "1";
+          sb.addEventListener("click", () => {
+            document.querySelectorAll(`input[name="${inputName}"]`).forEach((el) => el.checked = true);
+          });
+        }
+        if (cb && !cb.dataset.bound) {
+          cb.dataset.bound = "1";
+          cb.addEventListener("click", () => {
+            document.querySelectorAll(`input[name="${inputName}"]`).forEach((el) => el.checked = false);
+          });
+        }
+      };
+      bindCheckAll("updSelectAllUsersBtn", "updClearUsersBtn", "updTargetUser");
+      bindCheckAll("notifSelectAllUsersBtn", "notifClearUsersBtn", "notifTargetUser");
+
       // 5. Real-Time App Update Pop-up Listener (Firebase driven)
       const updateModal = document.getElementById("updateModal");
       const updateModalVersion = document.getElementById("updateModalVersion");
@@ -3026,16 +3282,29 @@
           const apkUrl = document.getElementById("updApkUrl").value.trim();
           const notes = document.getElementById("updNotes").value.trim();
           if (!vCode || !vName || !apkUrl) return;
+          const checked = Array.from(document.querySelectorAll('input[name="updTargetUser"]:checked')).map((el) => el.value);
+          if (checked.length === 0) {
+            showToast("Please select at least one user for the update push.");
+            return;
+          }
+          const notifId = "upd_" + vCode + "_" + Date.now();
+          const nowStr = new Date().toLocaleString();
           try {
-            await set(ref(db, "pm_app_update"), {
-              versionCode: vCode,
-              versionName: vName,
-              apkUrl: apkUrl,
-              notes: notes,
-              updatedAt: Date.now()
-            });
-            showToast(`Update v${vName} sabhi users ko bhej diya gaya!`);
-            publishUpdateForm.reset();
+            await Promise.all(checked.map((uid) =>
+              set(ref(db, `pm_user_notifications/${uid}/${notifId}`), {
+                id: notifId,
+                type: "update",
+                title: `App Update v${vName} (Build ${vCode})`,
+                body: notes || "New APK update available. Please download & update.",
+                apkUrl: apkUrl,
+                versionCode: vCode,
+                versionName: vName,
+                timeStr: nowStr,
+                timestamp: Date.now(),
+                acknowledged: false
+              })
+            ));
+            showToast(`Update v${vName} sent to ${checked.length} user(s)!`);
           } catch (err) {
             showToast("Update publish karne mein error aaya.");
           }
@@ -3927,6 +4196,104 @@
       remoteVideo.srcObject = null;
       localVideo.srcObject = null;
       callOverlay.classList.add("hidden");
+    }
+
+    function renderMasterUserCheckboxes() {
+      const updBox = document.getElementById("updUserCheckboxes");
+      const ntfBox = document.getElementById("notifUserCheckboxes");
+      const usersList = Object.values(allUsers).filter((u) => u.id !== MASTER_ID);
+      const makeHtml = (name) => usersList.length === 0
+        ? `<span style="color:var(--text-muted);">No users found.</span>`
+        : usersList.map((u) => `
+            <label style="display:inline-flex; align-items:center; gap:5px; background:var(--bg-panel); border:1px solid var(--border); padding:4px 10px; border-radius:20px; cursor:pointer;">
+              <input type="checkbox" name="${name}" value="${escapeHtml(u.id)}" checked />
+              <span>${escapeHtml(u.name)}</span>
+            </label>
+          `).join("");
+      if (updBox) updBox.innerHTML = makeHtml("updTargetUser");
+      if (ntfBox) ntfBox.innerHTML = makeHtml("notifTargetUser");
+    }
+
+    function renderNotificationsView() {
+      if (!notificationsListContainer) return;
+      const list = window.pmUserNotifs || [];
+      if (notifHeaderCount) notifHeaderCount.textContent = `${list.length} total`;
+      if (list.length === 0) {
+        notificationsListContainer.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-size:0.86rem;">No notifications from Master Admin yet.</div>`;
+        return;
+      }
+      notificationsListContainer.innerHTML = list.map((n) => `
+        <div class="card" style="padding:14px; border-left:4px solid ${n.acknowledged ? "var(--success)" : "var(--danger)"};">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="color:var(--primary); font-size:0.94rem;">${escapeHtml(n.title || "Notification")}</strong>
+            <span class="status-pill ${n.acknowledged ? "pill-active" : "pill-inactive"}">${n.acknowledged ? "Acknowledged" : "Pending"}</span>
+          </div>
+          <p style="font-size:0.84rem; margin:6px 0 8px; color:var(--text-main);">${escapeHtml(n.body || "")}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.75rem; color:var(--text-muted);">
+            <span>${escapeHtml(n.timeStr || "")}</span>
+            <div style="display:flex; gap:8px;">
+              ${n.apkUrl ? `<a href="${escapeHtml(n.apkUrl)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline" style="text-decoration:none;">⬇ Download APK</a>` : ""}
+              ${!n.acknowledged ? `<button type="button" class="btn btn-sm btn-primary ack-open-btn" data-id="${escapeHtml(n.id)}">Acknowledge</button>` : ""}
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      notificationsListContainer.querySelectorAll(".ack-open-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = list.find((item) => item.id === btn.dataset.id);
+          if (found) showAckPopup(found);
+        });
+      });
+    }
+
+    function showAckPopup(notif) {
+      const modal = document.getElementById("ackPopupModal");
+      const titleEl = document.getElementById("ackPopupTitle");
+      const metaEl = document.getElementById("ackPopupMeta");
+      const bodyEl = document.getElementById("ackPopupBody");
+      const replyEl = document.getElementById("ackReplyInput");
+      const dlBtn = document.getElementById("ackPopupDownloadBtn");
+      const confirmBtn = document.getElementById("ackConfirmBtn");
+      if (!modal || !notif) return;
+
+      titleEl.textContent = notif.title || "Master Admin Notification";
+      metaEl.textContent = notif.timeStr || "";
+      bodyEl.textContent = notif.body || "";
+      replyEl.value = "";
+
+      if (notif.apkUrl) {
+        dlBtn.href = notif.apkUrl;
+        dlBtn.classList.remove("hidden");
+      } else {
+        dlBtn.classList.add("hidden");
+      }
+
+      modal.classList.remove("hidden");
+
+      confirmBtn.onclick = async () => {
+        const replyText = replyEl.value.trim();
+        try {
+          await update(ref(db, `pm_user_notifications/${currentUser.id}/${notif.id}`), {
+            acknowledged: true,
+            reply: replyText,
+            ackAt: Date.now()
+          });
+          await push(ref(db, "pm_admin_acks"), {
+            notifId: notif.id,
+            title: notif.title || "Notification",
+            userId: currentUser.id,
+            userName: currentUser.name,
+            reply: replyText,
+            timeStr: new Date().toLocaleString(),
+            timestamp: Date.now()
+          });
+          modal.classList.add("hidden");
+          showToast("Acknowledged! Response sent to Master Admin.");
+        } catch (err) {
+          showToast("Failed to send acknowledgement.");
+        }
+      };
     }
 
     function escapeHtml(str) {
