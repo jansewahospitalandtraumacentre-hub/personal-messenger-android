@@ -101,19 +101,11 @@ jobs:
       - name: Permanent Fixed Debug Signing (No Conflict Ever)
         run: |
           mkdir -p android/app ~/.android
-          if [ -f "fixed-debug.keystore" ]; then
-            echo "Using existing fixed-debug.keystore from repo"
-            cp fixed-debug.keystore android/app/debug.keystore
-            cp fixed-debug.keystore ~/.android/debug.keystore
-          else
-            echo "Generating permanent fixed-debug.keystore..."
-            keytool -genkey -v -keystore fixed-debug.keystore \
+          if [ ! -f "fixed-debug.keystore" ]; then
+            keytool -genkeypair -v -keystore fixed-debug.keystore \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Fareed Barkati, OU=Dev, O=PersonalMessenger, L=Katra, S=UP, C=IN"
-            cp fixed-debug.keystore android/app/debug.keystore
-            cp fixed-debug.keystore ~/.android/debug.keystore
-
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add fixed-debug.keystore
@@ -121,6 +113,43 @@ jobs:
             git pull --rebase origin main || true
             git push origin HEAD:main || true
           fi
+
+          cp fixed-debug.keystore android/app/debug.keystore
+          cp fixed-debug.keystore ~/.android/debug.keystore
+
+          python3 - << 'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("android/app/build.gradle")
+          txt = p.read_text(encoding="utf-8")
+
+          if "signingConfigs" not in txt:
+              txt = re.sub(
+                  r"(buildTypes\s*\{)",
+                  """signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+              \\1""",
+                  txt,
+                  count=1,
+              )
+
+          if re.search(r"buildTypes\s*\{[\s\S]*?debug\s*\{", txt) and "signingConfig signingConfigs.debug" not in txt:
+              txt = re.sub(
+                  r"(buildTypes\s*\{[\s\S]*?debug\s*\{)",
+                  "\\1\n                signingConfig signingConfigs.debug",
+                  txt,
+                  count=1,
+              )
+
+          p.write_text(txt, encoding="utf-8")
+          PY
 
       - name: Build Debug APK
         run: |
@@ -143,6 +172,9 @@ jobs:
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Notify Master Notification Bar via Firebase
+        env:
+          V_CODE: ${{ env.V_CODE }}
+          V_NAME: ${{ env.V_NAME }}
         run: |
           DESC=$(echo "${{ github.event.head_commit.message || 'New APK build ready' }}" | tr -d '\n\r"' | cut -c1-180)
           APK_URL="https://github.com/${{ github.repository }}/releases/download/v${V_NAME}-${V_CODE}/app-debug.apk"
