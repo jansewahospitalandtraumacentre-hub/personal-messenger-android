@@ -2108,18 +2108,19 @@
     }
 
 
-    // Setup High-Priority Android Notification Channel & Ongoing Call Notification helpers
+    // Setup High-Priority Android Notification Channel, Action Buttons (Receive/Hang Up) & Listeners
     async function initNativeNotifications() {
       try {
         const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
         if (!LN) return;
         await LN.requestPermissions();
+
         await LN.createChannel({
           id: "pm_high_alerts",
           name: "Messages & Calls",
           description: "High priority heads-up pop-up alerts for messages and calls",
-          importance: 5, // IMPORTANCE_HIGH (heads-up pop-up)
-          visibility: 1, // PUBLIC
+          importance: 5, // IMPORTANCE_HIGH (heads-up pop-up on screen)
+          visibility: 1, // PUBLIC (show on lockscreen too)
           vibration: true,
           lights: true
         });
@@ -2127,9 +2128,47 @@
           id: "pm_ongoing_calls",
           name: "Ongoing Calls",
           description: "Persistent notification when a call is active or minimized",
-          importance: 4,
+          importance: 5,
           visibility: 1,
-          vibration: false
+          vibration: true
+        });
+
+        // Register Receive / Hang Up action buttons for Incoming Call notification
+        await LN.registerActionTypes({
+          types: [
+            {
+              id: "INCOMING_CALL_ACTIONS",
+              actions: [
+                { id: "ACCEPT_CALL", title: "📞 Receive", foreground: true },
+                { id: "DECLINE_CALL", title: "📵 Hang Up", destructive: true, foreground: false }
+              ]
+            },
+            {
+              id: "ONGOING_CALL_ACTIONS",
+              actions: [
+                { id: "END_CALL", title: "📵 Hang Up", destructive: true, foreground: false }
+              ]
+            }
+          ]
+        });
+
+        // Handle button taps from Android notification panel
+        LN.addListener("localNotificationActionPerformed", async (event) => {
+          const actionId = event.actionId;
+          if (actionId === "ACCEPT_CALL") {
+            const acceptBtn = document.getElementById("acceptCallBtn");
+            if (acceptBtn && typeof acceptBtn.onclick === "function") {
+              acceptBtn.onclick();
+            }
+          } else if (actionId === "DECLINE_CALL") {
+            const rejectBtn = document.getElementById("rejectCallBtn");
+            if (rejectBtn && typeof rejectBtn.onclick === "function") {
+              rejectBtn.onclick();
+            }
+          } else if (actionId === "END_CALL") {
+            const endBtn = document.getElementById("endCallBtn");
+            if (endBtn) endBtn.click();
+          }
         });
       } catch (_) {}
     }
@@ -2172,6 +2211,59 @@
           await LN.cancel({ notifications: [{ id: ONGOING_CALL_NOTIF_ID }] });
         }
       } catch (_) {}
+    }
+
+    async function showIncomingCallActionNotification(peerName, callType) {
+      const title = `Incoming ${callType === "video" ? "Video" : "Audio"} Call`;
+      const body = `${peerName} is calling you...`;
+      try {
+        const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (LN) {
+          await LN.schedule({
+            notifications: [{
+              id: ONGOING_CALL_NOTIF_ID,
+              title,
+              body,
+              channelId: "pm_high_alerts",
+              actionTypeId: "INCOMING_CALL_ACTIONS",
+              ongoing: true,
+              autoCancel: false,
+              smallIcon: "ic_stat_icon_config_sample"
+            }]
+          });
+        }
+      } catch (_) {}
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body, tag: "pm_incoming_call", requireInteraction: true });
+        } catch (_) {}
+      }
+    }
+
+    async function showMissedCallNotification(peerName, callType) {
+      const title = `Missed ${callType === "video" ? "Video" : "Audio"} Call`;
+      const body = `You missed a call from ${peerName}`;
+      const missedId = Math.floor(Date.now() % 90000) + 10000;
+      try {
+        const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (LN) {
+          await LN.schedule({
+            notifications: [{
+              id: missedId,
+              title,
+              body,
+              channelId: "pm_high_alerts",
+              autoCancel: true,
+              smallIcon: "ic_stat_icon_config_sample"
+            }]
+          });
+        }
+      } catch (_) {}
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body, tag: "pm_missed_call_" + missedId });
+        } catch (_) {}
+      }
     }
 
     // Request Camera & Microphone Runtime Permissions for Calling
@@ -3691,6 +3783,7 @@
       localVideo.classList.add("hidden");
 
       startRingtone("incoming");
+      showIncomingCallActionNotification(currentCallPeerName, currentCallType);
 
       const myCallPath = `pm_calls/${currentUser.id}`;
 
@@ -3780,6 +3873,9 @@
           logStatus = endReason === "rejected" ? "rejected" : (currentCallDirection === "incoming" ? "missed" : "no answer");
         }
         recordCallLog(currentCallPeerId, currentCallPeerName, currentCallType, currentCallDirection, logStatus, durSec);
+        if (logStatus === "missed" && currentCallDirection === "incoming") {
+          showMissedCallNotification(currentCallPeerName, currentCallType);
+        }
       }
       cleanupCallUI();
     }
