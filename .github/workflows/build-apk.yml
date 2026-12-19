@@ -4,6 +4,15 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Version Code (Purane se bada number daalein, jaise 2, 3, 4...)'
+        required: true
+        default: '1'
+      version_name:
+        description: 'Version Name (Jaise 1.0, 1.1, 2.0)'
+        required: true
+        default: '1.0'
 
 jobs:
   build:
@@ -18,14 +27,29 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Update Version Code & Name
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ -f "app/build.gradle" ]; then
+            sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${{ github.event.inputs.version_code }}/g" app/build.gradle
+            sed -i -E "s/versionName[[:space:]]+\"[^\"]+\"/versionName \"${{ github.event.inputs.version_name }}\"/g" app/build.gradle
+          elif [ -f "app/build.gradle.kts" ]; then
+            sed -i -E "s/versionCode[[:space:]]*=[[:space:]]*[0-9]+/versionCode = ${{ github.event.inputs.version_code }}/g" app/build.gradle.kts
+            sed -i -E "s/versionName[[:space:]]*=[[:space:]]*\"[^\"]+\"/versionName = \"${{ github.event.inputs.version_name }}\"/g" app/build.gradle.kts
+          fi
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PersonalMessenger-APK
+          name: PersonalMessenger-v${{ github.event.inputs.version_name || '1.0' }}-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          
