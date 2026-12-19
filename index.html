@@ -2770,6 +2770,29 @@
       }, 25000);
     }
 
+    // Capacitor App State Listener (Background / Foreground / Resume)
+    (function bindCapacitorAppState() {
+      try {
+        const AppPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+        if (AppPlugin && typeof AppPlugin.addListener === "function") {
+          AppPlugin.addListener("appStateChange", ({ isActive }) => {
+            if (!currentUser) return;
+            if (isActive) {
+              setPresenceState(true);
+              if (currentCallId && !callOverlay.classList.contains("hidden")) {
+                clearOngoingCallNotification();
+              }
+            } else {
+              setPresenceState(false);
+              if (currentCallId && currentCallPeerName) {
+                showOngoingCallNotification(currentCallPeerName, currentCallType, "Call minimized — tap to return");
+              }
+            }
+          });
+        }
+      } catch (_) {}
+    })();
+
     // Exact Online / Last Seen (App andar -> Online | App bahar / minimize -> Last Seen)
     function setPresenceState(isOnline) {
       if (!currentUser) return;
