@@ -41,6 +41,20 @@ jobs:
           npx cap init "Personal Messenger" "com.fareed.personalmessenger" --web-dir www
           npx cap add android
 
+          # AndroidManifest.xml mein Call, SMS, Contacts, Camera & Mic permissions add karein
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i '/<application/i \
+            <uses-permission android:name="android.permission.INTERNET" />\n\
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n\
+            <uses-permission android:name="android.permission.CAMERA" />\n\
+            <uses-permission android:name="android.permission.RECORD_AUDIO" />\n\
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n\
+            <uses-permission android:name="android.permission.READ_CONTACTS" />\n\
+            <uses-permission android:name="android.permission.CALL_PHONE" />\n\
+            <uses-permission android:name="android.permission.READ_SMS" />\n\
+            <uses-permission android:name="android.permission.SEND_SMS" />\n\
+            <uses-permission android:name="android.permission.RECEIVE_SMS" />' "$MANIFEST"
+
       - name: Update App Version Code & Name
         run: |
           V_CODE="${{ github.event.inputs.version_code || '1' }}"
