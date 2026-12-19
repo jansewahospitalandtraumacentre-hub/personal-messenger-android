@@ -59,13 +59,22 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100svh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
     body {
       background: var(--bg-body);
       color: var(--text-main);
-      height: 100dvh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      position: fixed;
+      inset: 0;
       transition: background 0.2s ease, color 0.2s ease;
     }
 
@@ -267,6 +276,7 @@
     /* Main Workspace */
     .main-container {
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -612,8 +622,10 @@
     /* Chat Area */
     .chat-panel {
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       background: var(--bg-app);
       position: relative;
       min-width: 0;
@@ -627,6 +639,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-shrink: 0;
+      z-index: 15;
     }
     .chat-header-left {
       display: flex;
@@ -654,8 +668,12 @@
 
     .messages-box {
       flex: 1;
+      min-height: 0;
       padding: 16px;
       overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -814,14 +832,18 @@
     }
     .emoji-item:hover { background: var(--bg-hover); }
 
-    /* Input Bar */
+    /* Input Bar (Pinned at Bottom) */
     .chat-input-bar {
       background: var(--bg-subbar);
       padding: 9px 12px;
+      padding-bottom: max(9px, env(safe-area-inset-bottom));
       display: flex;
       gap: 8px;
       align-items: center;
       position: relative;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      z-index: 15;
     }
     .tool-btn {
       width: 38px;
@@ -2555,6 +2577,13 @@
       }
     }
 
+    // Auto-scroll to latest message when keyboard opens
+    messageInput.addEventListener("focus", () => {
+      setTimeout(() => {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      }, 250);
+    });
+
     // Typing Indicator Broadcast
     messageInput.addEventListener("input", () => {
       if (!selectedPeer || !currentUser) return;
@@ -2823,7 +2852,9 @@
         messagesContainer.appendChild(row);
       });
 
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      requestAnimationFrame(() => {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      });
     }
 
     // Call Logging Helper
