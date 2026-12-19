@@ -3,16 +3,18 @@ name: Build Personal Messenger APK
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'fixed-debug.keystore'
   workflow_dispatch:
     inputs:
       version_code:
-        description: 'Version Code (Har update par bada number, jaise 1, 2, 3...)'
+        description: 'Version Code (Har update par purane se bada number, jaise 2, 3, 4...)'
         required: true
-        default: '1'
+        default: '2'
       version_name:
-        description: 'Version Name (Jaise 1.0, 1.1, 2.0)'
+        description: 'Version Name (Jaise 1.1, 1.2, 2.0)'
         required: true
-        default: '1.0'
+        default: '1.1'
 
 permissions:
   contents: write
@@ -53,10 +55,26 @@ jobs:
       - name: Setup Capacitor Android Project & Plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6 @capacitor/app@6 @capacitor/assets@3
           npx cap init "Personal Messenger" "com.fareed.personalmessenger" --web-dir www
           npx cap add android
           npx cap sync android
+
+          # Apply custom PNG app icon if icon.png exists in repo root
+          ICON_SRC=""
+          if [ -f "icon.png" ]; then
+            ICON_SRC="icon.png"
+          elif [ -f "icon" ]; then
+            cp icon icon.png
+            ICON_SRC="icon.png"
+          fi
+
+          if [ -n "$ICON_SRC" ]; then
+            mkdir -p assets
+            cp "$ICON_SRC" assets/icon.png
+            cp "$ICON_SRC" assets/splash.png
+            npx capacitor-assets generate --android --iconBackgroundColor '#008069' --iconBackgroundColorDark '#008069' || true
+          fi
 
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
@@ -82,29 +100,27 @@ jobs:
 
       - name: Permanent Fixed Debug Signing (No Conflict Ever)
         run: |
-          mkdir -p android/app
+          mkdir -p android/app ~/.android
           if [ -f "fixed-debug.keystore" ]; then
             echo "Using existing fixed-debug.keystore from repo"
             cp fixed-debug.keystore android/app/debug.keystore
+            cp fixed-debug.keystore ~/.android/debug.keystore
           else
-            echo "Generating permanent fixed-debug.keystore and saving to repo..."
+            echo "Generating permanent fixed-debug.keystore..."
             keytool -genkey -v -keystore fixed-debug.keystore \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Fareed Barkati, OU=Dev, O=PersonalMessenger, L=Katra, S=UP, C=IN"
             cp fixed-debug.keystore android/app/debug.keystore
+            cp fixed-debug.keystore ~/.android/debug.keystore
 
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add fixed-debug.keystore
-            git commit -m "chore: save permanent fixed-debug.keystore [skip ci]"
-            git pull --rebase origin main
-            git push origin HEAD:main
+            git commit -m "chore: save permanent fixed-debug.keystore [skip ci]" || true
+            git pull --rebase origin main || true
+            git push origin HEAD:main || true
           fi
-
-          # Remove default android debug keystore override and use ours
-          mkdir -p ~/.android
-          cp fixed-debug.keystore ~/.android/debug.keystore
 
       - name: Build Debug APK
         run: |
