@@ -2596,78 +2596,105 @@
       return `${m}m ${s}s`;
     }
 
-    // Smart Ringtone (Supports Ringtone / Vibrate / Silent + Built-in & Custom Audio)
+    // Smart Ringtone (Continuous repeating ringtone + vibration until answered/rejected/ended)
+    let ringtoneActive = false;
+    let ringtoneVibInterval = null;
+
+    function playIncomingToneBurst() {
+      if (!ringtoneActive) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContextClass();
+        const now = ctx.currentTime;
+
+        const addNote = (freq, startOffset, dur, type = "sine", peak = 0.12) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.001, now + startOffset);
+          gain.gain.linearRampToValueAtTime(peak, now + startOffset + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + dur + 0.02);
+        };
+
+        if (notifPrefs.builtinTone === "gentle") {
+          addNote(587.33, 0.0, 0.35, "sine", 0.09);
+          addNote(880.0, 0.38, 0.45, "sine", 0.09);
+        } else if (notifPrefs.builtinTone === "urgent") {
+          addNote(783.99, 0.0, 0.16, "triangle", 0.14);
+          addNote(987.77, 0.18, 0.16, "triangle", 0.14);
+          addNote(783.99, 0.36, 0.16, "triangle", 0.14);
+          addNote(1174.66, 0.56, 0.25, "triangle", 0.14);
+        } else {
+          addNote(523.25, 0.0, 0.24, "sine", 0.12);
+          addNote(659.25, 0.26, 0.24, "sine", 0.12);
+          addNote(783.99, 0.52, 0.35, "sine", 0.12);
+        }
+
+        setTimeout(() => {
+          try { ctx.close(); } catch (_) {}
+        }, 1250);
+      } catch (_) {}
+    }
+
     function startRingtone(type = "incoming") {
       stopRingtone();
+      ringtoneActive = true;
+
       if (type === "incoming") {
-        if (notifPrefs.soundMode === "silent") return;
-        if (notifPrefs.soundMode === "vibrate") {
-          const vib = () => { if (navigator.vibrate) navigator.vibrate([500, 300, 500]); };
-          vib();
-          ringtoneInterval = setInterval(vib, 2000);
+        if (notifPrefs.soundMode === "silent") {
+          ringtoneActive = false;
           return;
         }
-        // Ring mode: try custom audio first if selected
+        if (navigator.vibrate) {
+          const vibLoop = () => {
+            if (!ringtoneActive) return;
+            try { navigator.vibrate([600, 350, 600]); } catch (_) {}
+          };
+          vibLoop();
+          ringtoneVibInterval = setInterval(vibLoop, 1800);
+        }
+        if (notifPrefs.soundMode === "vibrate") {
+          return;
+        }
         if (notifPrefs.builtinTone === "custom" && customRingtoneData) {
           try {
             customRingtoneAudio = new Audio(customRingtoneData);
             customRingtoneAudio.loop = true;
-            customRingtoneAudio.play().catch(() => {});
-            if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+            customRingtoneAudio.play().catch(() => {
+              playIncomingToneBurst();
+              ringtoneInterval = setInterval(playIncomingToneBurst, 1500);
+            });
             return;
           } catch (_) {}
         }
+        playIncomingToneBurst();
+        ringtoneInterval = setInterval(playIncomingToneBurst, 1500);
+        return;
       }
 
+      // Outgoing ringback tone
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass();
 
         const playPattern = () => {
-          if (!audioCtx) return;
+          if (!ringtoneActive || !audioCtx) return;
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-
-          if (type === "incoming") {
-            if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
-            if (notifPrefs.builtinTone === "gentle") {
-              osc.type = "sine";
-              osc.frequency.setValueAtTime(587.33, now);
-              osc.frequency.setValueAtTime(880, now + 0.25);
-              gain.gain.setValueAtTime(0.06, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-              osc.start(now);
-              osc.stop(now + 0.85);
-            } else if (notifPrefs.builtinTone === "urgent") {
-              osc.type = "triangle";
-              osc.frequency.setValueAtTime(783.99, now);
-              osc.frequency.setValueAtTime(987.77, now + 0.12);
-              osc.frequency.setValueAtTime(783.99, now + 0.24);
-              gain.gain.setValueAtTime(0.1, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-              osc.start(now);
-              osc.stop(now + 0.55);
-            } else {
-              osc.type = "sine";
-              osc.frequency.setValueAtTime(523.25, now);
-              osc.frequency.setValueAtTime(659.25, now + 0.18);
-              osc.frequency.setValueAtTime(783.99, now + 0.36);
-              gain.gain.setValueAtTime(0.08, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-              osc.start(now);
-              osc.stop(now + 0.72);
-            }
-          } else {
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(440, now);
-            gain.gain.setValueAtTime(0.05, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-            osc.start(now);
-            osc.stop(now + 0.58);
-          }
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.start(now);
+          osc.stop(now + 0.58);
         };
 
         playPattern();
@@ -2676,9 +2703,14 @@
     }
 
     function stopRingtone() {
+      ringtoneActive = false;
       if (ringtoneInterval) {
         clearInterval(ringtoneInterval);
         ringtoneInterval = null;
+      }
+      if (ringtoneVibInterval) {
+        clearInterval(ringtoneVibInterval);
+        ringtoneVibInterval = null;
       }
       if (customRingtoneAudio) {
         try {
@@ -2809,6 +2841,9 @@
         }
       } else {
         setPresenceState(true); // App ke andar -> Online
+        if (currentCallId && currentCallDirection === "incoming" && !incomingControls.classList.contains("hidden") && !ringtoneActive) {
+          startRingtone("incoming");
+        }
       }
     });
 
