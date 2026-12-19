@@ -205,6 +205,62 @@
       to { opacity: 1; transform: translate(-50%, 0); }
     }
 
+    /* Floating Pop-up Notification Banner */
+    .popup-notif-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--primary);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      animation: slideDownNotif 0.25s ease;
+    }
+    @keyframes slideDownNotif {
+      from { opacity: 0; transform: translate(-50%, -20px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .popup-notif-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .popup-notif-body { flex: 1; min-width: 0; }
+    .popup-notif-title { font-weight: 700; font-size: 0.9rem; color: var(--primary); }
+    .popup-notif-text {
+      font-size: 0.82rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .popup-notif-close {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+    }
+
     /* Login Screen */
     .login-wrapper {
       flex: 1;
@@ -1356,6 +1412,58 @@
 
         <div class="setting-row">
           <div>
+            <div style="font-weight:600; font-size:0.9rem;">Phone Notifications (Alerts)</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Show call, message &amp; file alerts on your phone</div>
+          </div>
+          <button type="button" id="requestNotifBtn" class="btn btn-outline btn-sm">Enable Alerts</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Sound &amp; Alert Mode</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Choose Ringtone, Vibrate Only, or Silent</div>
+          </div>
+          <select id="soundModeSelect" class="filter-select" style="min-width:130px;">
+            <option value="ring">🔔 Ringtone</option>
+            <option value="vibrate">📳 Vibrate Only</option>
+            <option value="silent">🔇 Silent</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Pop-up Notification Tone</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Show top pop-up banner with tone for new messages</div>
+          </div>
+          <select id="popupNotifSelect" class="filter-select" style="min-width:130px;">
+            <option value="on">✅ On</option>
+            <option value="off">❌ Off</option>
+          </select>
+        </div>
+
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <div style="font-weight:600; font-size:0.9rem;">Custom Call Ringtone</div>
+              <div id="ringtoneStatusText" style="font-size:0.78rem; color:var(--text-muted);">Default Ringtone</div>
+            </div>
+            <select id="builtinToneSelect" class="filter-select" style="min-width:130px;">
+              <option value="classic">Classic</option>
+              <option value="gentle">Gentle Chime</option>
+              <option value="urgent">Fast Bell</option>
+              <option value="custom">Custom Audio</option>
+            </select>
+          </div>
+          <input type="file" id="customRingtoneInput" accept="audio/*" class="hidden" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="uploadRingtoneBtn" class="btn btn-outline btn-sm">🎵 Set Custom Tone</button>
+            <button type="button" id="testRingtoneBtn" class="btn btn-primary btn-sm">▶ Test Tone</button>
+            <button type="button" id="resetRingtoneBtn" class="btn btn-sm btn-danger">Reset</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
             <div style="font-weight:600; font-size:0.9rem;">Account Role</div>
             <div id="profileRoleText" style="font-size:0.78rem; color:var(--text-muted);">Standard User</div>
           </div>
@@ -1414,6 +1522,30 @@
             </table>
           </div>
         </div>
+        <div class="card" style="grid-column: 1 / -1;">
+          <h3>🚀 Publish App Update (Users ko Update Pop-up bhejein)</h3>
+          <form id="publishUpdateForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>New Version Code (Number)</label>
+              <input type="number" id="updVersionCode" class="form-control" placeholder="e.g. 2" min="1" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>New Version Name</label>
+              <input type="text" id="updVersionName" class="form-control" placeholder="e.g. 1.1" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>APK Download Link (GitHub Releases URL)</label>
+              <input type="url" id="updApkUrl" class="form-control" placeholder="https://github.com/.../app-debug.apk" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Update Notes (Kya naya hai?)</label>
+              <input type="text" id="updNotes" class="form-control" placeholder="Bug fixes & new features" />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%; height:42px;">📢 Push Update Alert</button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
   </main>
@@ -1448,6 +1580,22 @@
     </div>
   </div>
 
+  <!-- In-App Update Modal (Firebase Driven) -->
+  <div id="updateModal" class="modal-backdrop hidden">
+    <div class="login-card" style="max-width:360px; text-align:center;">
+      <div class="login-logo">🚀</div>
+      <h2 id="updateModalTitle">Naya Update Available Hai!</h2>
+      <p class="subtitle" id="updateModalVersion" style="margin:6px 0 10px; font-weight:700; color:var(--primary);">Version 1.1</p>
+      <p id="updateModalNotes" style="font-size:0.84rem; color:var(--text-muted); margin-bottom:18px; line-height:1.45;">
+        Naye features aur bug fixes ke saath update taiyaar hai. Purana app hataye bina seedha update kar sakte hain.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button type="button" id="updateLaterBtn" class="btn btn-outline" style="flex:1;">Baad mein</button>
+        <a id="updateDownloadBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1; text-decoration:none;">⬇ Download &amp; Update</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Footer -->
   <footer class="app-footer">
     Personal Messenger • Created by Fareed Barkati
@@ -1464,6 +1612,8 @@
     const MASTER_ID = "mfareed698";
     const MASTER_PASS = "44152201";
     const MASTER_NAME = "Fareed Barkati (Master)";
+    // Har naye APK build par yeh number GitHub workflow automatic badha dega
+    const CURRENT_VERSION_CODE = 1;
 
     // Cloud Realtime Database Configuration
     const firebaseConfig = {
@@ -1691,6 +1841,235 @@
       applyTheme(isDark ? "light" : "dark");
     });
 
+    // Notification & Sound Preferences (Saved per device)
+    const NOTIF_PREF_KEY = "pm_notif_prefs_v1";
+    const CUSTOM_TONE_KEY = "pm_custom_ringtone_v1";
+
+    let notifPrefs = {
+      soundMode: "ring",     // "ring" | "vibrate" | "silent"
+      popup: "on",           // "on" | "off"
+      builtinTone: "classic" // "classic" | "gentle" | "urgent" | "custom"
+    };
+    let customRingtoneAudio = null;
+    let customRingtoneData = safeLocalGet(CUSTOM_TONE_KEY) || null;
+    let lastNotifiedMsgTs = {}; // Track last notified timestamp per peer so initial load doesn't spam
+
+    try {
+      const savedPrefs = safeLocalGet(NOTIF_PREF_KEY);
+      if (savedPrefs) notifPrefs = { ...notifPrefs, ...JSON.parse(savedPrefs) };
+    } catch (_) {}
+
+    function saveNotifPrefs() {
+      safeLocalSet(NOTIF_PREF_KEY, JSON.stringify(notifPrefs));
+    }
+
+    const requestNotifBtn = document.getElementById("requestNotifBtn");
+    const soundModeSelect = document.getElementById("soundModeSelect");
+    const popupNotifSelect = document.getElementById("popupNotifSelect");
+    const builtinToneSelect = document.getElementById("builtinToneSelect");
+    const customRingtoneInput = document.getElementById("customRingtoneInput");
+    const uploadRingtoneBtn = document.getElementById("uploadRingtoneBtn");
+    const testRingtoneBtn = document.getElementById("testRingtoneBtn");
+    const resetRingtoneBtn = document.getElementById("resetRingtoneBtn");
+    const ringtoneStatusText = document.getElementById("ringtoneStatusText");
+
+    function syncNotifUI() {
+      if (soundModeSelect) soundModeSelect.value = notifPrefs.soundMode;
+      if (popupNotifSelect) popupNotifSelect.value = notifPrefs.popup;
+      if (builtinToneSelect) builtinToneSelect.value = notifPrefs.builtinTone;
+      if (ringtoneStatusText) {
+        ringtoneStatusText.textContent =
+          notifPrefs.builtinTone === "custom" && customRingtoneData
+            ? "Custom Audio Set"
+            : `Built-in: ${notifPrefs.builtinTone}`;
+      }
+      if (requestNotifBtn && "Notification" in window) {
+        requestNotifBtn.textContent =
+          Notification.permission === "granted" ? "✅ Alerts Enabled" : "Enable Alerts";
+      }
+    }
+    syncNotifUI();
+
+    if (requestNotifBtn) {
+      requestNotifBtn.addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+          showToast("Notifications not supported on this browser.");
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            showToast("Phone notifications enabled!");
+            new Notification("Personal Messenger", {
+              body: "Ab aapko calls, messages aur files ke alerts milenge."
+            });
+          } else {
+            showToast("Notification permission denied.");
+          }
+          syncNotifUI();
+        } catch (err) {
+          showToast("Could not request notification permission.");
+        }
+      });
+    }
+
+    if (soundModeSelect) {
+      soundModeSelect.addEventListener("change", () => {
+        notifPrefs.soundMode = soundModeSelect.value;
+        saveNotifPrefs();
+        if (notifPrefs.soundMode === "vibrate" && navigator.vibrate) {
+          navigator.vibrate([200, 100, 200]);
+        }
+        showToast(`Sound mode: ${notifPrefs.soundMode}`);
+      });
+    }
+
+    if (popupNotifSelect) {
+      popupNotifSelect.addEventListener("change", () => {
+        notifPrefs.popup = popupNotifSelect.value;
+        saveNotifPrefs();
+        showToast(`Pop-up banner: ${notifPrefs.popup}`);
+      });
+    }
+
+    if (builtinToneSelect) {
+      builtinToneSelect.addEventListener("change", () => {
+        if (builtinToneSelect.value === "custom" && !customRingtoneData) {
+          showToast("Please upload a custom audio file first.");
+          customRingtoneInput.click();
+          return;
+        }
+        notifPrefs.builtinTone = builtinToneSelect.value;
+        saveNotifPrefs();
+        syncNotifUI();
+      });
+    }
+
+    if (uploadRingtoneBtn) {
+      uploadRingtoneBtn.addEventListener("click", () => customRingtoneInput.click());
+    }
+
+    if (customRingtoneInput) {
+      customRingtoneInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 1.5 * 1024 * 1024) {
+          showToast("Please pick a short audio clip under 1.5 MB.");
+          customRingtoneInput.value = "";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          customRingtoneData = ev.target.result;
+          safeLocalSet(CUSTOM_TONE_KEY, customRingtoneData);
+          notifPrefs.builtinTone = "custom";
+          saveNotifPrefs();
+          syncNotifUI();
+          showToast("Custom ringtone saved!");
+        };
+        reader.readAsDataURL(file);
+        customRingtoneInput.value = "";
+      });
+    }
+
+    if (testRingtoneBtn) {
+      testRingtoneBtn.addEventListener("click", () => {
+        startRingtone("incoming");
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(`Incoming ${currentCallType.toUpperCase()} Call`, {
+            body: `${currentCallPeerName} is calling you...`,
+            tag: "incoming_call"
+          });
+        } catch (_) {}
+      }
+        setTimeout(() => stopRingtone(), 2800);
+      });
+    }
+
+    if (resetRingtoneBtn) {
+      resetRingtoneBtn.addEventListener("click", () => {
+        customRingtoneData = null;
+        try { localStorage.removeItem(CUSTOM_TONE_KEY); } catch (_) {}
+        notifPrefs.builtinTone = "classic";
+        saveNotifPrefs();
+        syncNotifUI();
+        showToast("Ringtone reset to Default Classic.");
+      });
+    }
+
+    // Play short pop-up message tone
+    function playMessageTone() {
+      if (notifPrefs.soundMode === "silent") return;
+      if (notifPrefs.soundMode === "vibrate") {
+        if (navigator.vibrate) navigator.vibrate([150]);
+        return;
+      }
+      if (navigator.vibrate) navigator.vibrate([100]);
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContextClass();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(1174.66, now + 0.08);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.26);
+        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 400);
+      } catch (_) {}
+    }
+
+    // Show floating in-app pop-up banner + OS Notification
+    function triggerAppNotification({ title, body, icon = "💬", peerObj = null }) {
+      playMessageTone();
+
+      // In-app Pop-up Banner
+      if (notifPrefs.popup === "on") {
+        const old = document.querySelector(".popup-notif-banner");
+        if (old) old.remove();
+        const banner = document.createElement("div");
+        banner.className = "popup-notif-banner";
+        banner.innerHTML = `
+          <div class="popup-notif-icon">${icon}</div>
+          <div class="popup-notif-body">
+            <div class="popup-notif-title">${escapeHtml(title)}</div>
+            <div class="popup-notif-text">${escapeHtml(body)}</div>
+          </div>
+          <button type="button" class="popup-notif-close" title="Close">✕</button>
+        `;
+        banner.querySelector(".popup-notif-close").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          banner.remove();
+        });
+        banner.addEventListener("click", () => {
+          banner.remove();
+          if (peerObj && currentUser) {
+            selectChatUser(peerObj);
+          }
+        });
+        document.body.appendChild(banner);
+        setTimeout(() => { if (banner.parentNode) banner.remove(); }, 4500);
+      }
+
+      // Phone / Browser OS Notification
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const n = new Notification(title, { body, tag: title });
+          n.onclick = () => {
+            window.focus();
+            if (peerObj && currentUser) selectChatUser(peerObj);
+            n.close();
+          };
+        } catch (_) {}
+      }
+    }
+
     // Request Camera & Microphone Runtime Permissions for Calling
     if (requestPermsBtn) {
       requestPermsBtn.addEventListener("click", async () => {
@@ -1913,9 +2292,29 @@
       return `${m}m ${s}s`;
     }
 
-    // Synthesized Ringtone (Web Audio API)
+    // Smart Ringtone (Supports Ringtone / Vibrate / Silent + Built-in & Custom Audio)
     function startRingtone(type = "incoming") {
       stopRingtone();
+      if (type === "incoming") {
+        if (notifPrefs.soundMode === "silent") return;
+        if (notifPrefs.soundMode === "vibrate") {
+          const vib = () => { if (navigator.vibrate) navigator.vibrate([500, 300, 500]); };
+          vib();
+          ringtoneInterval = setInterval(vib, 2000);
+          return;
+        }
+        // Ring mode: try custom audio first if selected
+        if (notifPrefs.builtinTone === "custom" && customRingtoneData) {
+          try {
+            customRingtoneAudio = new Audio(customRingtoneData);
+            customRingtoneAudio.loop = true;
+            customRingtoneAudio.play().catch(() => {});
+            if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+            return;
+          } catch (_) {}
+        }
+      }
+
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass();
@@ -1929,14 +2328,34 @@
           gain.connect(audioCtx.destination);
 
           if (type === "incoming") {
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(523.25, now);
-            osc.frequency.setValueAtTime(659.25, now + 0.18);
-            osc.frequency.setValueAtTime(783.99, now + 0.36);
-            gain.gain.setValueAtTime(0.08, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-            osc.start(now);
-            osc.stop(now + 0.72);
+            if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+            if (notifPrefs.builtinTone === "gentle") {
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(587.33, now);
+              osc.frequency.setValueAtTime(880, now + 0.25);
+              gain.gain.setValueAtTime(0.06, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+              osc.start(now);
+              osc.stop(now + 0.85);
+            } else if (notifPrefs.builtinTone === "urgent") {
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(783.99, now);
+              osc.frequency.setValueAtTime(987.77, now + 0.12);
+              osc.frequency.setValueAtTime(783.99, now + 0.24);
+              gain.gain.setValueAtTime(0.1, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+              osc.start(now);
+              osc.stop(now + 0.55);
+            } else {
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(523.25, now);
+              osc.frequency.setValueAtTime(659.25, now + 0.18);
+              osc.frequency.setValueAtTime(783.99, now + 0.36);
+              gain.gain.setValueAtTime(0.08, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+              osc.start(now);
+              osc.stop(now + 0.72);
+            }
           } else {
             osc.type = "sine";
             osc.frequency.setValueAtTime(440, now);
@@ -1956,6 +2375,16 @@
       if (ringtoneInterval) {
         clearInterval(ringtoneInterval);
         ringtoneInterval = null;
+      }
+      if (customRingtoneAudio) {
+        try {
+          customRingtoneAudio.pause();
+          customRingtoneAudio.currentTime = 0;
+        } catch (_) {}
+        customRingtoneAudio = null;
+      }
+      if (navigator.vibrate) {
+        try { navigator.vibrate(0); } catch (_) {}
       }
       if (audioCtx) {
         try { audioCtx.close(); } catch (_) {}
@@ -2242,8 +2671,37 @@
           if (!lastMsgMeta.hasOwnProperty(uid)) {
             lastMsgMeta[uid] = null;
             onValue(ref(db, `pm_last_msg/${roomId}`), (lmSnap) => {
-              lastMsgMeta[uid] = lmSnap.val();
+              const lmVal = lmSnap.val();
+              const prevTs = lastNotifiedMsgTs[uid];
+              lastMsgMeta[uid] = lmVal;
               renderUserList();
+
+              if (lmVal && lmVal.timestamp) {
+                if (prevTs === undefined) {
+                  // Initial load: just record timestamp, don't spam alerts
+                  lastNotifiedMsgTs[uid] = lmVal.timestamp;
+                } else if (lmVal.timestamp > prevTs) {
+                  lastNotifiedMsgTs[uid] = lmVal.timestamp;
+                  const isViewingThisChat =
+                    activeScreen === "chatRoom" && selectedPeer && selectedPeer.id === uid;
+                  const isFromOther = lmVal.senderId ? lmVal.senderId === uid : true;
+                  if (isFromOther && (!isViewingThisChat || document.hidden)) {
+                    const sender = allUsers[uid] || { id: uid, name: uid };
+                    const preview = lmVal.preview || "New message";
+                    const icon = preview.includes("📷")
+                      ? "🖼️"
+                      : preview.includes("📎")
+                      ? "📎"
+                      : "💬";
+                    triggerAppNotification({
+                      title: sender.name,
+                      body: preview,
+                      icon,
+                      peerObj: sender
+                    });
+                  }
+                }
+              }
             });
           }
         });
@@ -2277,6 +2735,55 @@
         callsHeaderSummary.textContent = `${callLogsList.length} total`;
         renderCallLogs();
       });
+
+      // 5. Real-Time App Update Pop-up Listener (Firebase driven)
+      const updateModal = document.getElementById("updateModal");
+      const updateModalVersion = document.getElementById("updateModalVersion");
+      const updateModalNotes = document.getElementById("updateModalNotes");
+      const updateDownloadBtn = document.getElementById("updateDownloadBtn");
+      const updateLaterBtn = document.getElementById("updateLaterBtn");
+
+      if (updateLaterBtn && updateModal) {
+        updateLaterBtn.onclick = () => updateModal.classList.add("hidden");
+      }
+
+      onValue(ref(db, "pm_app_update"), (snap) => {
+        const upd = snap.val();
+        if (!upd || !upd.versionCode || !upd.apkUrl) return;
+        if (Number(upd.versionCode) > CURRENT_VERSION_CODE && updateModal) {
+          updateModalVersion.textContent = `Version ${upd.versionName || upd.versionCode} (Build ${upd.versionCode})`;
+          updateModalNotes.textContent = upd.notes || "Naye features aur bug fixes ke saath update taiyaar hai. Purana app hataye bina seedha update kar sakte hain.";
+          updateDownloadBtn.href = upd.apkUrl;
+          updateModal.classList.remove("hidden");
+        }
+      });
+
+      // Master Panel: Publish New Update Alert
+      const publishUpdateForm = document.getElementById("publishUpdateForm");
+      if (publishUpdateForm && !publishUpdateForm.dataset.bound) {
+        publishUpdateForm.dataset.bound = "1";
+        publishUpdateForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const vCode = Number(document.getElementById("updVersionCode").value);
+          const vName = document.getElementById("updVersionName").value.trim();
+          const apkUrl = document.getElementById("updApkUrl").value.trim();
+          const notes = document.getElementById("updNotes").value.trim();
+          if (!vCode || !vName || !apkUrl) return;
+          try {
+            await set(ref(db, "pm_app_update"), {
+              versionCode: vCode,
+              versionName: vName,
+              apkUrl: apkUrl,
+              notes: notes,
+              updatedAt: Date.now()
+            });
+            showToast(`Update v${vName} sabhi users ko bhej diya gaya!`);
+            publishUpdateForm.reset();
+          } catch (err) {
+            showToast("Update publish karne mein error aaya.");
+          }
+        });
+      }
 
       // 4. Incoming Calls Listener
       onValue(ref(db, `pm_calls/${currentUser.id}`), (snap) => {
@@ -2734,7 +3241,8 @@
       await set(ref(db, `pm_last_msg/${roomId}`), {
         preview: previewText,
         time: timeStr,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        senderId: currentUser.id
       });
 
       // Increment unread count for recipient
