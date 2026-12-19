@@ -1993,6 +1993,7 @@
     if (testRingtoneBtn) {
       testRingtoneBtn.addEventListener("click", () => {
         startRingtone("incoming");
+      showOngoingCallNotification(currentCallPeerName, currentCallType, `Incoming ${currentCallType.toUpperCase()} Call...`);
       if ("Notification" in window && Notification.permission === "granted") {
         try {
           new Notification(`Incoming ${currentCallType.toUpperCase()} Call`, {
@@ -2083,6 +2084,7 @@
               title: title,
               body: body,
               id: Math.floor(Date.now() % 100000),
+              channelId: "pm_high_alerts",
               schedule: { at: new Date(Date.now() + 100) },
               smallIcon: "ic_stat_icon_config_sample",
               actionTypeId: "",
@@ -2103,6 +2105,73 @@
           };
         } catch (_) {}
       }
+    }
+
+
+    // Setup High-Priority Android Notification Channel & Ongoing Call Notification helpers
+    async function initNativeNotifications() {
+      try {
+        const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (!LN) return;
+        await LN.requestPermissions();
+        await LN.createChannel({
+          id: "pm_high_alerts",
+          name: "Messages & Calls",
+          description: "High priority heads-up pop-up alerts for messages and calls",
+          importance: 5, // IMPORTANCE_HIGH (heads-up pop-up)
+          visibility: 1, // PUBLIC
+          vibration: true,
+          lights: true
+        });
+        await LN.createChannel({
+          id: "pm_ongoing_calls",
+          name: "Ongoing Calls",
+          description: "Persistent notification when a call is active or minimized",
+          importance: 4,
+          visibility: 1,
+          vibration: false
+        });
+      } catch (_) {}
+    }
+
+    const ONGOING_CALL_NOTIF_ID = 99001;
+
+    async function showOngoingCallNotification(peerName, callType, statusText) {
+      try {
+        const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (LN) {
+          await LN.schedule({
+            notifications: [{
+              id: ONGOING_CALL_NOTIF_ID,
+              title: `${callType === "video" ? "Video" : "Audio"} Call • ${peerName}`,
+              body: statusText || "Call active — tap to return to call",
+              channelId: "pm_ongoing_calls",
+              ongoing: true,
+              autoCancel: false,
+              smallIcon: "ic_stat_icon_config_sample"
+            }]
+          });
+        }
+      } catch (_) {}
+      // Also try Web Notification API
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(`${callType === "video" ? "Video" : "Audio"} Call • ${peerName}`, {
+            body: statusText || "Call active — tap to return",
+            tag: "pm_ongoing_call",
+            requireInteraction: true
+          });
+        } catch (_) {}
+      }
+    }
+
+    async function clearOngoingCallNotification() {
+      try {
+        const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (LN) {
+          await LN.cancel({ notifications: [{ id: ONGOING_CALL_NOTIF_ID }] });
+        }
+      } catch (_) {}
     }
 
     // Request Camera & Microphone Runtime Permissions for Calling
@@ -2493,13 +2562,35 @@
 
       if (heartbeatInterval) clearInterval(heartbeatInterval);
       heartbeatInterval = setInterval(() => {
-        if (currentUser) {
+        if (currentUser && !document.hidden) {
           const ts = Date.now();
           set(ref(db, `pm_presence/${currentUser.id}`), { online: true, lastSeen: ts }).catch(() => {});
           update(ref(db, `pm_users/${currentUser.id}`), { online: true, lastSeen: ts }).catch(() => {});
         }
       }, 25000);
     }
+
+    // Exact Online / Last Seen (App andar -> Online | App bahar / minimize -> Last Seen)
+    function setPresenceState(isOnline) {
+      if (!currentUser) return;
+      const ts = Date.now();
+      set(ref(db, `pm_presence/${currentUser.id}`), { online: isOnline, lastSeen: ts }).catch(() => {});
+      update(ref(db, `pm_users/${currentUser.id}`), { online: isOnline, lastSeen: ts }).catch(() => {});
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        setPresenceState(false); // App ke bahar -> Last Seen
+        if (currentCallId && currentCallPeerName) {
+          showOngoingCallNotification(currentCallPeerName, currentCallType, "Call minimized — tap to return");
+        }
+      } else {
+        setPresenceState(true); // App ke andar -> Online
+      }
+    });
+
+    window.addEventListener("pagehide", () => setPresenceState(false));
+    window.addEventListener("focus", () => setPresenceState(true));
 
     // Instant & Resilient Login Handler
     loginForm.addEventListener("submit", async (e) => {
@@ -2608,6 +2699,7 @@
       navigateToScreen("menu", { pushStack: false });
 
       setupPresence(currentUser.id);
+      initNativeNotifications();
       initEmojiPicker();
       startRealtimeSync();
     }
@@ -3494,6 +3586,7 @@
         }
         callStatusText.textContent = "Ringing...";
         startRingtone("outgoing");
+        showOngoingCallNotification(selectedPeer.name, type, "Calling... tap to return to call");
 
         peerConnection = new RTCPeerConnection(rtcConfig);
         localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
@@ -3707,6 +3800,7 @@
 
     function cleanupCallUI() {
       stopRingtone();
+      clearOngoingCallNotification();
       if (callSignalingRef && callSignalingCb) {
         off(callSignalingRef, "value", callSignalingCb);
         callSignalingRef = null;
